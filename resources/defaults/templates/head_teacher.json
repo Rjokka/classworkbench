@@ -1,0 +1,16 @@
+{
+  "key": "head_teacher",
+  "name": "班主任版",
+  "audience": "班主任内部使用",
+  "description": "从全班多科视角呈现学生整体状态与变化，强调综合判断、不因单次成绩贴标签。",
+  "showRankDefault": false,
+  "toneHint": "全面、温和、兼顾班级整体与家校沟通准备",
+  "readOnly": true,
+  "sections": [
+    { "key": "overall", "title": "总体表现", "hint": "总分得分率、班级位置与数据完整性" },
+    { "key": "subjects", "title": "学科表现", "hint": "各科表现与相对强弱，关注均衡发展" },
+    { "key": "trend", "title": "趋势变化", "hint": "近三次考试变化与需要关注的波动" },
+    { "key": "causes", "title": "可能原因", "hint": "AI 推测，需教师核实，附数据依据" },
+    { "key": "teacher", "title": "教师观察与下一步", "hint": "班主任观察、沟通与跟进计划" }
+  ]
+}

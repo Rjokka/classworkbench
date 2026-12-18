@@ -1,0 +1,54 @@
+name: 功能建议
+description: 提出改进建议或新需求（请先对照 v0.3 P0 / P1 / P2 范围）
+title: '[Feature] '
+labels: [enhancement]
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景 / 问题
+      description: 你在什么教学场景下遇到什么问题？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 是否影响 P0 范围
+      options:
+        - 不影响 P0（体验改进 / P1 / P2）
+        - 可能影响 P0，需要讨论
+    validations:
+      required: true
+  - type: dropdown
+    id: privacy
+    attributes:
+      label: 是否涉及学生数据 / 隐私 / 安全
+      options:
+        - 否
+        - 是（请在下方说明）
+    validations:
+      required: true
+  - type: textarea
+    id: privacy_detail
+    attributes:
+      label: 隐私 / 安全影响说明（可选）
+  - type: dropdown
+    id: verify
+    attributes:
+      label: 是否愿意参与验证
+      options:
+        - 是
+        - 否
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        > 提示：通用 AI 教学助手、约束自动编排、座位表 Excel、应用内自动更新、家长沟通版等属于 P1 / P2，不是当前 P0 缺陷。
+        > 请勿在 Issue 中粘贴真实学生数据或密钥。

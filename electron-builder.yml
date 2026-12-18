@@ -1,0 +1,45 @@
+# 以下 appId / productName / 图标 / publish owner 均为 TBD 占位，公开 Beta 前需由用户确认后替换。
+appId: com.example.classworkbench
+productName: ClassWorkbench
+artifactName: ClassWorkbench-Setup-${version}.${ext}
+copyright: "TBD"
+
+directories:
+  output: release
+  buildResources: resources
+
+files:
+  - out/**
+  - package.json
+
+extraResources:
+  - from: resources/defaults
+    to: defaults
+
+asar: true
+asarUnpack:
+  - node_modules/better-sqlite3-multiple-ciphers/**
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: resources/icon.ico
+  executableName: ClassWorkbench
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  include: build/installer.nsh
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: ClassWorkbench
+
+publish:
+  provider: github
+  owner: "<TBD>"
+  repo: "<TBD>"
+  releaseType: draft

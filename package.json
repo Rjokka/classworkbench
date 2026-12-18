@@ -1,0 +1,58 @@
+{
+  "name": "classworkbench",
+  "version": "0.4.0",
+  "private": true,
+  "description": "ClassWorkbench · 面向中小学教师个人的本地优先工作台（成绩导入、学情报告、3D 座位编排）",
+  "author": "TBD",
+  "license": "TBD",
+  "main": "./out/main/index.js",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "better-sqlite3-multiple-ciphers",
+      "electron",
+      "electron-winstaller",
+      "esbuild"
+    ]
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "dev:web": "vite --config vite.web.config.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "electron-vite build",
+    "build:web": "vite build --config vite.web.config.ts",
+    "preview:web": "vite preview --config vite.web.config.ts",
+    "rebuild": "electron-builder install-app-deps",
+    "dist": "electron-vite build && electron-builder --publish never"
+  },
+  "dependencies": {
+    "better-sqlite3-multiple-ciphers": "13.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0",
+    "xlsx": "0.18.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/better-sqlite3": "7.6.13",
+    "@types/node": "22.19.1",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "0.187.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "eslint": "9.39.5",
+    "globals": "16.5.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "7.3.8",
+    "vitest": "5.1.2"
+  }
+}

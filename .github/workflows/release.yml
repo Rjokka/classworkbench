@@ -1,0 +1,81 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-draft-release:
+    runs-on: windows-latest
+    env:
+      CSC_LINK: ${{ secrets.CSC_LINK }}
+      CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Ensure Electron runtime
+        run: node node_modules/electron/install.js
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build installer (no publish)
+        run: pnpm dist
+
+      - name: Generate SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem release\ClassWorkbench-Setup-*.exe, release\latest.yml, release\*.blockmap -ErrorAction SilentlyContinue)
+          if ($files.Count -eq 0) { throw 'No release artifacts found in release/' }
+          $lines = foreach ($f in $files) {
+            $hash = (Get-FileHash -Algorithm SHA256 -Path $f.FullName).Hash.ToLower()
+            "$hash  $($f.Name)"
+          }
+          Set-Content -Encoding ascii -Path release\SHA256SUMS.txt -Value $lines
+
+      - name: Create draft GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $assets = @(Get-ChildItem release\ClassWorkbench-Setup-*.exe, release\latest.yml, release\*.blockmap, release\SHA256SUMS.txt -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+          if ($assets.Count -eq 0) { throw 'No release assets to upload' }
+          gh release create $tag @assets --draft --title "ClassWorkbench $tag" --generate-notes
+
+      - name: Upload build artifacts for manual verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: classworkbench-release-candidate
+          path: |
+            release/ClassWorkbench-Setup-*.exe
+            release/latest.yml
+            release/*.blockmap
+            release/SHA256SUMS.txt
+          retention-days: 14

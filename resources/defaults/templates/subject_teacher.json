@@ -1,0 +1,16 @@
+{
+  "key": "subject_teacher",
+  "name": "学科教师版",
+  "audience": "学科教师个人使用",
+  "description": "聚焦各科得分率、班级平均对比与个人趋势，帮助学科教师快速定位需要跟进的学生。",
+  "showRankDefault": false,
+  "toneHint": "简洁、客观、以学科教学行动为主",
+  "readOnly": true,
+  "sections": [
+    { "key": "overall", "title": "总体表现", "hint": "总分得分率、班级平均对比与数据完整性" },
+    { "key": "subjects", "title": "学科表现", "hint": "各科得分率、相对优势与薄弱学科" },
+    { "key": "trend", "title": "趋势变化", "hint": "近三次考试的总分得分率变化" },
+    { "key": "causes", "title": "可能原因", "hint": "AI 推测，需教师核实，附数据依据" },
+    { "key": "teacher", "title": "教师观察与下一步", "hint": "教师填写课堂观察与行动建议" }
+  ]
+}

@@ -1,0 +1,63 @@
+# 依赖与构建产物
+node_modules/
+dist/
+out/
+release/
+dist-web/
+coverage/
+.vite/
+*.tsbuildinfo
+*.exe
+*.msi
+*.blockmap
+latest.yml
+*.nsis
+
+# 环境与密钥（绝不提交）
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.cer
+*.crt
+*.csr
+*.sig
+secrets/
+credentials.dat
+db.key.enc
+
+# 本地数据、数据库与备份（绝不提交）
+data/
+local-data/
+backups/
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+logs/
+*.log
+
+# 成绩表与私有测试数据（防止真实学生数据误提交）
+*.xlsx
+*.xls
+tests/fixtures/private/
+tests/fixtures/local/
+private/
+samples/real/
+
+# 系统与 IDE
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# 其他
+tmp/
+temp/
+.cache/

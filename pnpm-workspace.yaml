@@ -1,0 +1,6 @@
+# 依赖均使用预编译产物（N-API 原生模块 / Electron 二进制），不在安装阶段触发 node-gyp。
+ignoredBuiltDependencies:
+  - better-sqlite3-multiple-ciphers
+  - electron
+  - electron-winstaller
+  - esbuild

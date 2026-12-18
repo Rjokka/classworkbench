@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞报告（请勿公开）
+    url: https://github.com/TBD/classworkbench/security/advisories/new
+    about: 请通过私下渠道报告安全漏洞，勿在公开 Issue 中附带真实学生数据或密钥（仓库地址 TBD）。
+  - name: 隐私与安全说明
+    url: https://github.com/TBD/classworkbench/blob/main/SECURITY.md
+    about: 查看安全设计摘要与报告范围（仓库地址 TBD）。

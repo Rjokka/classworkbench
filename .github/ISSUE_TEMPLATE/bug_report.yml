@@ -1,0 +1,76 @@
+name: 缺陷报告
+description: 报告可复现的问题（请使用虚构数据，勿粘贴真实学生信息）
+title: '[Bug] '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **重要提醒**：请勿粘贴学生姓名、学号、成绩、报告正文、教师备注、API Key、数据库或含真实学生信息的截图。
+        > 复现请使用虚构数据（如“高一(3)班”、虚构姓名）。
+  - type: textarea
+    id: what
+    attributes:
+      label: 问题描述
+      description: 发生了什么？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开……
+        2. 点击……
+        3. 看到……
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 应用版本
+      placeholder: 如 0.4.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Windows 版本
+      options:
+        - Windows 10 22H2
+        - Windows 11 x64
+        - 其他（请在下方说明）
+    validations:
+      required: true
+  - type: dropdown
+    id: model
+    attributes:
+      label: 是否使用模型
+      options:
+        - 未配置模型（数据版）
+        - 本地 Ollama
+        - 云端 OpenAI 兼容服务
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏日志（可选）
+      description: 仅粘贴不含学生信息、请求体或密钥的日志片段。
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: 截图（可选）
+      description: 请先打码或使用虚构数据，确认不含真实学生、学校、密钥或本机用户名路径。
