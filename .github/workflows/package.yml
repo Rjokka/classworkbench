@@ -95,7 +95,12 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          for attempt in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon --stacktrace && break
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Gradle build failed (attempt $attempt), retrying..."
+            sleep 25
+          done
 
       - name: Prepare APK artifact
         run: |
