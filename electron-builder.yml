@@ -1,4 +1,4 @@
-# 以下 appId / productName / 图标 / publish owner 均为 TBD 占位，公开 Beta 前需由用户确认后替换。
+# Windows 安装包配置：assisted NSIS，支持选择安装目录 / 盘符，按用户安装，无需管理员权限。
 appId: com.example.classworkbench
 productName: ClassWorkbench
 artifactName: ClassWorkbench-Setup-${version}.${ext}
@@ -19,8 +19,16 @@ extraResources:
     to: icon.png
 
 asar: true
+# better-sqlite3-multiple-ciphers 自带 win32-x64 N-API 预编译产物，无需在打包时重新编译
+npmRebuild: false
 asarUnpack:
   - node_modules/better-sqlite3-multiple-ciphers/**
+
+# 仅保留中文与英文 Electron 语言包，使用最大压缩以减小安装包体积
+electronLanguages:
+  - zh-CN
+  - en-US
+compression: maximum
 
 win:
   target:
@@ -33,15 +41,17 @@ win:
 nsis:
   oneClick: false
   perMachine: false
+  allowElevation: true
   allowToChangeInstallationDirectory: true
   deleteAppDataOnUninstall: false
   include: build/installer.nsh
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: ClassWorkbench
+  runAfterFinish: true
 
 publish:
   provider: github
-  owner: "<TBD>"
-  repo: "<TBD>"
+  owner: Rjokka
+  repo: classworkbench
   releaseType: draft

@@ -14,16 +14,19 @@
 ## 2. 本地构建
 
 ```bash
-pnpm install
+pnpm install --ignore-scripts
+node node_modules/electron/install.js
 pnpm typecheck
 pnpm lint
 pnpm test
 pnpm build
 pnpm build:web        # 可选：在线体验版构建到 dist-web/
 pnpm dist             # Windows 上生成 NSIS 安装包到 release/（不发布）
+pnpm exec cap sync android
+cd android && ./gradlew assembleDebug   # 需 JDK 21 + Android SDK 35
 ```
 
-> 在 Linux / macOS 上交叉构建 Windows NSIS 安装包通常需要 Wine，推荐使用 Windows 本机或 GitHub Actions `windows-latest`。`electron` 运行时若未随依赖安装，可执行 `node node_modules/electron/install.js`。
+> 在 Linux / macOS 上交叉构建 Windows NSIS 安装包通常需要 Wine，推荐使用 Windows 本机或 GitHub Actions `windows-latest`；Android 推荐使用 GitHub Actions `ubuntu-latest`（JDK 21 + Android SDK 35）。`electron` 运行时若未随依赖安装，可执行 `node node_modules/electron/install.js`。安装包与安卓安装步骤、SmartScreen / 未知来源提示见 [docs/install.md](docs/install.md)。
 
 ## 3. 版本号与打 tag
 
@@ -41,13 +44,14 @@ git push origin vX.Y.Z
 
 ## 4. CI 与草稿 Release
 
-- `.github/workflows/ci.yml`：`push` / `pull_request` 到 `main`，`windows-latest`，`contents: read`，执行安装、类型检查、Lint、测试、构建。
-- `.github/workflows/release.yml`：`v*.*.*` tag 触发，`windows-latest`，`contents: write`，执行检查、构建、`pnpm dist`（`--publish never` 或由 electron-builder 发布草稿）、生成 `SHA256SUMS.txt`，创建 **draft Release** 并上传：
+- `.github/workflows/ci.yml`：`push` / `pull_request` 到 `main`，`windows-latest`，`contents: read`，执行 `pnpm install --frozen-lockfile --ignore-scripts`、类型检查、Lint、测试、构建。
+- `.github/workflows/package.yml`：`push` 到 `main` 或手动触发，分别构建 Windows NSIS 安装包（`windows-latest`）与 Android debug APK（`ubuntu-latest`），上传 `windows-installer` 与 `android-debug-apk` 产物，供验证与发布下载。
+- `.github/workflows/release.yml`：`v*.*.*` tag 触发，构建 Windows NSIS 与 Android debug APK，生成 `SHA256SUMS.txt`，创建 **draft Release** 并上传：
   - `ClassWorkbench-Setup-X.Y.Z.exe`
-  - `latest.yml`
-  - `*.blockmap`
+  - `ClassWorkbench-X.Y.Z-android-debug.apk`
   - `SHA256SUMS.txt`
-  - Release Notes（来自 `CHANGELOG.md` 对应段落）
+  - Release Notes
+- 安装说明与未签名 SmartScreen / Android 未知来源提示见 [docs/install.md](install.md)。
 - `latest.yml`、`.blockmap` 仅作为 Release 资产，不提交到 Git 仓库。
 - 客户端不内置 GitHub Token、签名密钥或证书密码。
 

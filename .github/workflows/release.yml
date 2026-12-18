@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-draft-release:
+  build-windows:
     runs-on: windows-latest
     env:
       CSC_LINK: ${{ secrets.CSC_LINK }}
@@ -31,7 +31,7 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Ensure Electron runtime
         run: node node_modules/electron/install.js
@@ -45,37 +45,104 @@ jobs:
       - name: Test
         run: pnpm test
 
-      - name: Build installer (no publish)
+      - name: Build Windows NSIS installer
         run: pnpm dist
 
-      - name: Generate SHA256SUMS.txt
-        shell: pwsh
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: release/ClassWorkbench-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build web assets and sync Capacitor Android
         run: |
-          $files = @(Get-ChildItem release\ClassWorkbench-Setup-*.exe, release\latest.yml, release\*.blockmap -ErrorAction SilentlyContinue)
-          if ($files.Count -eq 0) { throw 'No release artifacts found in release/' }
-          $lines = foreach ($f in $files) {
-            $hash = (Get-FileHash -Algorithm SHA256 -Path $f.FullName).Hash.ToLower()
-            "$hash  $($f.Name)"
-          }
-          Set-Content -Encoding ascii -Path release\SHA256SUMS.txt -Value $lines
+          pnpm build:web
+          pnpm exec cap sync android
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Ensure Android SDK 35
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Prepare APK artifact
+        run: |
+          mkdir -p release
+          VERSION=$(node -p "require('./package.json').version")
+          cp android/app/build/outputs/apk/debug/app-debug.apk "release/ClassWorkbench-${VERSION}-android-debug.apk"
+          ls -lh release
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-apk
+          path: release/ClassWorkbench-*-android-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  create-draft-release:
+    needs: [build-windows, build-android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Windows installer
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: dist-release
+
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: android-debug-apk
+          path: dist-release
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd dist-release
+          sha256sum ClassWorkbench-Setup-*.exe ClassWorkbench-*-android-debug.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Create draft GitHub Release
-        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $tag = $env:GITHUB_REF_NAME
-          $assets = @(Get-ChildItem release\ClassWorkbench-Setup-*.exe, release\latest.yml, release\*.blockmap, release\SHA256SUMS.txt -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
-          if ($assets.Count -eq 0) { throw 'No release assets to upload' }
-          gh release create $tag @assets --draft --title "ClassWorkbench $tag" --generate-notes
-
-      - name: Upload build artifacts for manual verification
-        uses: actions/upload-artifact@v4
-        with:
-          name: classworkbench-release-candidate
-          path: |
-            release/ClassWorkbench-Setup-*.exe
-            release/latest.yml
-            release/*.blockmap
-            release/SHA256SUMS.txt
-          retention-days: 14
+          tag="${GITHUB_REF_NAME}"
+          gh release create "$tag" dist-release/* \
+            --draft \
+            --title "ClassWorkbench $tag" \
+            --notes "Windows NSIS 安装包（assisted，可选择安装目录与盘符，未签名，首次运行可能触发 SmartScreen 提示）与 Android debug APK（可直接安装，未知来源安装需在系统设置中允许）。安装说明见 docs/install.md。"

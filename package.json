@@ -9,14 +9,6 @@
   "engines": {
     "node": ">=22.12.0"
   },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "better-sqlite3-multiple-ciphers",
-      "electron",
-      "electron-winstaller",
-      "esbuild"
-    ]
-  },
   "scripts": {
     "dev": "electron-vite dev",
     "dev:web": "vite --config vite.web.config.ts",
@@ -31,28 +23,31 @@
     "dist": "electron-vite build && electron-builder --publish never"
   },
   "dependencies": {
-    "@tesseract.js-data/chi_sim": "1.0.0",
-    "animejs": "4.5.0",
     "better-sqlite3-multiple-ciphers": "13.2.0",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "tesseract.js": "7.0.0",
-    "three": "0.187.0",
     "xlsx": "0.18.5"
   },
   "devDependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/cli": "7.6.11",
+    "@capacitor/core": "7.6.11",
     "@eslint/js": "9.39.5",
+    "@tesseract.js-data/chi_sim": "1.0.0",
     "@types/better-sqlite3": "7.6.13",
     "@types/node": "22.19.1",
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
     "@types/three": "0.187.0",
     "@vitejs/plugin-react": "5.2.0",
+    "animejs": "4.5.0",
     "electron": "45.8.2",
     "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
     "eslint": "9.39.5",
     "globals": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tesseract.js": "7.0.0",
+    "three": "0.187.0",
     "typescript": "5.9.3",
     "typescript-eslint": "8.76.0",
     "vite": "7.3.8",

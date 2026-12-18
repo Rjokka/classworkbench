@@ -13,6 +13,7 @@ export default tseslint.config(
       'resources/**',
       'assets/**',
       'build/**',
+      'android/**',
       'src/renderer/public/**'
     ]
   },

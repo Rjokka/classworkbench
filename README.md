@@ -71,13 +71,15 @@ ClassWorkbench 不是学校教务系统，而是教师在自己电脑上完成�
 
 ## 安装与首次使用
 
-> 公开 Release 与安装包需先确认正式品牌名与 Windows 代码签名证书主体（见 [docs/tbd.md](docs/tbd.md)）。当前仓库已提供 `electron-builder.yml` 与 GitHub Actions 工作流，可在 Windows runner 生成草稿 Release 的 NSIS 安装包。
+当前版本提供 **Windows NSIS 安装包** 与 **Android APK**（不提供 macOS / iOS），完整步骤与安全提示见 [docs/install.md](docs/install.md)。
 
-1. 从 GitHub Releases 下载 `ClassWorkbench-Setup-<version>.exe`（x64，NSIS，按用户安装，无需管理员）。
-2. 安装到 `%LOCALAPPDATA%\Programs\ClassWorkbench\`，开始菜单与桌面快捷方式可选。
-3. 首次启动填写班级名称（可跳过），直接进入工作台。
-4. 导入成绩 → 生成学情报告 → 3D 座位编排与导出。
-5. 使用 AI 补充分析时，到“设置 → AI 助手”粘贴智谱 API Key 即可；默认模型已预置为智谱 GLM-4.7-Flash。
+1. 从 GitHub Releases 下载 `ClassWorkbench-Setup-<version>.exe`（x64，NSIS assisted 模式，按用户安装，无需管理员权限；安装时可自行选择安装目录与盘符）。
+   - 安装包未签名，首次运行可能触发 Windows SmartScreen 提示；确认来自官方 Release 后点击“更多信息 → 仍要运行”。
+2. 安装到 `%LOCALAPPDATA%\Programs\ClassWorkbench\`（可更改），开始菜单与桌面快捷方式可选。
+3. Android：下载 `ClassWorkbench-<version>-android-debug.apk`，允许“安装未知应用”后安装；安卓版使用网页存储适配（`localStorage`），未做 SQLCipher 原生加密，请仅用虚构数据试用。
+4. 首次启动填写班级名称（可跳过），直接进入工作台。
+5. 导入成绩 → 生成学情报告 → 座位编排与导出。
+6. 使用 AI 补充分析时，到“设置 → AI 助手”粘贴智谱 API 密钥即可；默认模型已预置为智谱 GLM-4.7-Flash。
 
 ## 数据与隐私
 
