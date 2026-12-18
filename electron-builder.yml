@@ -2,7 +2,7 @@
 appId: com.example.classworkbench
 productName: ClassWorkbench
 artifactName: ClassWorkbench-Setup-${version}.${ext}
-copyright: "TBD"
+copyright: "Copyright (c) 2026 Rjokka"
 
 directories:
   output: release

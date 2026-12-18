@@ -2,7 +2,7 @@
 
 > 面向中小学教师个人的 **Windows 本地优先工作台**：把 **成绩导入、每个学生的学情报告与成因分析、3D 座位编排与导出** 放进一个本地优先的应用里。学生数据默认留在本机，AI 只做辅助，最终判断由教师完成。
 >
-> 工作名：`ClassWorkbench`（正式品牌名、图标、许可证、版权归属、发布仓库与签名证书主体均为 **TBD**，详见 [docs/tbd.md](docs/tbd.md)）。
+> 工作名：`ClassWorkbench`（正式品牌名、图标与签名证书主体仍为 **TBD**，详见 [docs/tbd.md](docs/tbd.md)）。
 >
 > **v0.6.0**：默认模型切换为智谱 GLM-4.7-Flash（智谱开放平台免费 Flash 系列，OpenAI 兼容、国内直连）；设置页只需粘贴一次 API Key，并附注册入口；豆包保留为可选模型。
 >
@@ -66,7 +66,7 @@ ClassWorkbench 不是学校教务系统，而是教师在自己电脑上完成�
 
 ## 安装与首次使用
 
-> 公开 Release 与安装包需先确认许可证、正式品牌名、仓库可见性与 Windows 代码签名证书主体（均为 TBD，见 [docs/tbd.md](docs/tbd.md)）。当前仓库已提供 `electron-builder.yml` 与 GitHub Actions 工作流，可在 Windows runner 生成草稿 Release 的 NSIS 安装包。
+> 公开 Release 与安装包需先确认正式品牌名与 Windows 代码签名证书主体（见 [docs/tbd.md](docs/tbd.md)）。当前仓库已提供 `electron-builder.yml` 与 GitHub Actions 工作流，可在 Windows runner 生成草稿 Release 的 NSIS 安装包。
 
 1. 从 GitHub Releases 下载 `ClassWorkbench-Setup-<version>.exe`（x64，NSIS，按用户安装，无需管理员）。
 2. 安装到 `%LOCALAPPDATA%\Programs\ClassWorkbench\`，开始菜单与桌面快捷方式可选。
@@ -211,7 +211,7 @@ tests/
 
 ## 许可证与版权
 
-**TBD（待用户决定）**：当前仓库不包含 `LICENSE` 文件，`package.json` 的 `license` 为 `TBD`，未预设 MIT / Apache-2.0 / GPL 等任何许可证；版权归属（个人 / 团队 / 学校 / 公司）同样待确认。公开仓库或发布安装包前需先确认许可证与版权主体，并同步更新 README、`package.json` 与安装器。
+本项目采用 **MIT License** 开源，版权归 **Rjokka** 所有，完整条款见根目录 [LICENSE](LICENSE)。`package.json` 的 `license` 字段为 `MIT`。
 
 ## 隐私与安全
 

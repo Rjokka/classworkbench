@@ -1,10 +1,11 @@
 # 构建与发布流程 · ClassWorkbench
 
-> 适用基线：开发任务书 §8 / §10、`github-upload-checklist.md`。**许可证、品牌名、图标、仓库名 / 可见性、签名证书主体等 TBD 未确认前，不执行公开仓库 / 公开 Release 动作。**
+> 适用基线：开发任务书 §8 / §10、`github-upload-checklist.md`。**品牌名、图标、签名证书主体等 TBD 未确认前，不执行公开 Release 动作；许可证（MIT）与仓库可见性（public）已确认。**
 
 ## 1. 发布前条件
 
-- [ ] 所有 TBD 已由用户确认：许可证与版权、正式产品名 / 图标、仓库名与可见性、代码签名证书主体与采购渠道、定价 / 开源模式、隐私政策法律文本、发布负责人与学校授权。
+- [x] 许可证与版权已确认（MIT，Copyright (c) 2026 Rjokka）、仓库可见性已确认（public）。
+- [ ] 其余 TBD 已由用户确认：正式产品名 / 图标、代码签名证书主体与采购渠道、定价 / 商业化模式、隐私政策法律文本、发布负责人与学校授权。
 - [ ] `main` 分支 CI 通过：`pnpm install --frozen-lockfile`、`pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm build`。
 - [ ] 版本号按 SemVer 更新，`package.json`、`CHANGELOG.md`、tag、Release 标题与安装包版本一致。
 - [ ] Windows 代码签名证书已配置到 GitHub Secrets：`CSC_LINK`、`CSC_KEY_PASSWORD`；证书与密码未进入仓库。
