@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import {
-  ARK_CONSOLE_URL,
-  DOUBAO_DEFAULT_MODEL,
   DOUBAO_DEFAULT_MODEL_ID,
-  DOUBAO_MODEL_OPTIONS,
-  TEMPLATES
+  TEMPLATES,
+  ZHIPU_API_KEY_URL,
+  ZHIPU_DEFAULT_MODEL,
+  ZHIPU_DEFAULT_MODEL_ID
 } from '@shared/constants'
 import type { ModelConfig, ModelType, RulesConfig, Tone } from '@shared/types'
 import {
@@ -61,35 +61,34 @@ export function SettingsPage() {
 
 function ModelsTab() {
   const { state, api, refresh, toast, showModal, confirmAction } = useApp()
-  const doubao = state.models.find((m) => m.id === DOUBAO_DEFAULT_MODEL_ID) ?? null
-  const otherModels = state.models.filter((m) => m.id !== DOUBAO_DEFAULT_MODEL_ID)
-  const [modelName, setModelName] = useState(doubao?.model ?? DOUBAO_DEFAULT_MODEL.model)
+  const glm = state.models.find((m) => m.id === ZHIPU_DEFAULT_MODEL_ID) ?? null
+  const otherModels = state.models.filter((m) => m.id !== ZHIPU_DEFAULT_MODEL_ID)
   const [apiKey, setApiKey] = useState('')
   const [busy, setBusy] = useState(false)
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null)
 
-  useEffect(() => {
-    setModelName(doubao?.model ?? DOUBAO_DEFAULT_MODEL.model)
-  }, [doubao?.model])
-
-  const saveDoubao = async (extra?: { isDefault?: boolean }) => {
+  const saveGlm = async () => {
+    if (!apiKey.trim() && !glm?.hasApiKey) {
+      toast('请先粘贴智谱 API Key', 'error')
+      return
+    }
     setBusy(true)
     setTestResult(null)
     try {
       await api.saveModel({
-        id: DOUBAO_DEFAULT_MODEL_ID,
-        name: '豆包',
+        id: ZHIPU_DEFAULT_MODEL_ID,
+        name: ZHIPU_DEFAULT_MODEL.name,
         type: 'openai',
-        baseUrl: DOUBAO_DEFAULT_MODEL.baseUrl,
-        model: modelName,
-        contextLimit: doubao?.contextLimit ?? DOUBAO_DEFAULT_MODEL.contextLimit,
+        baseUrl: ZHIPU_DEFAULT_MODEL.baseUrl,
+        model: ZHIPU_DEFAULT_MODEL.model,
+        contextLimit: glm?.contextLimit ?? ZHIPU_DEFAULT_MODEL.contextLimit,
         anonymize: true,
-        isDefault: extra?.isDefault ?? true,
+        isDefault: true,
         apiKey: apiKey.trim() ? apiKey.trim() : undefined
       })
       setApiKey('')
       await refresh()
-      toast('豆包配置已保存', 'success')
+      toast('智谱 GLM 配置已保存', 'success')
     } catch (err) {
       toast(err instanceof Error ? err.message : String(err), 'error')
     } finally {
@@ -97,14 +96,18 @@ function ModelsTab() {
     }
   }
 
-  const testDoubao = async () => {
+  const testGlm = async () => {
+    if (!apiKey.trim() && !glm?.hasApiKey) {
+      setTestResult({ ok: false, message: '请先粘贴智谱 API Key' })
+      return
+    }
     setBusy(true)
     setTestResult(null)
     try {
       const res = await api.testModel({
-        id: DOUBAO_DEFAULT_MODEL_ID,
+        id: ZHIPU_DEFAULT_MODEL_ID,
         apiKey: apiKey.trim() || undefined,
-        config: { type: 'openai', baseUrl: DOUBAO_DEFAULT_MODEL.baseUrl, model: modelName }
+        config: { type: 'openai', baseUrl: ZHIPU_DEFAULT_MODEL.baseUrl, model: ZHIPU_DEFAULT_MODEL.model }
       })
       setTestResult({ ok: res.ok, message: res.message })
     } catch (err) {
@@ -146,67 +149,56 @@ function ModelsTab() {
               <IconSparkles size={20} />
             </span>
             <div>
-              <h3>豆包</h3>
-              <p>火山方舟 · 默认 AI 模型</p>
+              <h3>智谱 GLM-4.7-Flash</h3>
+              <p>智谱开放平台 · 免费 Flash 模型</p>
             </div>
           </div>
-          {doubao?.isDefault ? <span className="tag blue">默认</span> : <span className="tag gray">未启用</span>}
+          {glm?.isDefault ? <span className="tag blue">默认</span> : <span className="tag gray">未启用</span>}
         </div>
 
         <div className="form-grid form-grid-2 ai-fields">
-          <label className="field">
+          <label className="field field-wide">
             <span>API Key</span>
             <input
               type="password"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              placeholder={doubao?.hasApiKey ? '已保存，留空保持不变' : '粘贴火山方舟 API Key'}
+              placeholder={glm?.hasApiKey ? '已保存，留空保持不变' : '粘贴智谱 API Key'}
               autoComplete="off"
             />
-          </label>
-          <label className="field">
-            <span>模型</span>
-            <select value={modelName} onChange={(e) => setModelName(e.target.value)}>
-              {DOUBAO_MODEL_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-              {!DOUBAO_MODEL_OPTIONS.some((o) => o.value === modelName) && <option value={modelName}>{modelName}</option>}
-            </select>
           </label>
         </div>
 
         <div className="ai-actions">
-          <button className="btn btn-primary" type="button" onClick={() => void saveDoubao()} disabled={busy}>
+          <button className="btn btn-primary" type="button" onClick={() => void saveGlm()} disabled={busy}>
             <IconCheck size={15} />
-            <span>{busy ? '保存中…' : '保存'}</span>
+            <span>{busy ? '保存中…' : glm?.isDefault ? '保存' : '保存并设为默认'}</span>
           </button>
-          <button className="btn" type="button" onClick={() => void testDoubao()} disabled={busy}>
+          <button className="btn" type="button" onClick={() => void testGlm()} disabled={busy}>
             测试连接
           </button>
-          {!doubao?.isDefault && (
-            <button className="btn" type="button" onClick={() => void saveDoubao({ isDefault: true })} disabled={busy}>
-              设为默认
-            </button>
-          )}
+        </div>
+
+        <div className="key-entry-line">
+          <span>还没有 Key？到智谱开放平台注册并创建 API Key。</span>
           <button
-            className="btn btn-ghost"
+            className="link-btn"
             type="button"
-            onClick={() => void api.openExternal(ARK_CONSOLE_URL).catch((err) => toast(String(err), 'error'))}
+            onClick={() => void api.openExternal(ZHIPU_API_KEY_URL).catch((err) => toast(String(err), 'error'))}
           >
-            <span>获取 API Key</span>
-            <IconExternal size={14} />
+            <span>前往获取</span>
+            <IconExternal size={13} />
           </button>
         </div>
+
         {testResult && <div className={`test-result-line ${testResult.ok ? 'ok' : 'err'}`}>{testResult.message}</div>}
       </div>
 
       <div className="panel">
         <div className="panel-head">
           <div>
-            <h3>自定义模型</h3>
-            <p>可选：本地 Ollama 或其他 OpenAI 兼容服务</p>
+            <h3>其他模型</h3>
+            <p>豆包保留为可选，也可添加本地 Ollama 或其他兼容服务</p>
           </div>
           <button
             className="btn btn-sm"
@@ -224,7 +216,7 @@ function ModelsTab() {
           </button>
         </div>
         {otherModels.length === 0 ? (
-          <div className="empty-inline">未添加其他模型，豆包可直接使用。</div>
+          <div className="empty-inline">暂无其他模型。</div>
         ) : (
           <div className="model-list compact">
             {otherModels.map((m) => (
@@ -255,9 +247,11 @@ function ModelsTab() {
                   >
                     <IconSettings size={15} />
                   </button>
-                  <button className="icon-btn sm danger" type="button" title="删除" onClick={() => void removeModel(m)}>
-                    <IconTrash size={15} />
-                  </button>
+                  {m.id !== DOUBAO_DEFAULT_MODEL_ID && (
+                    <button className="icon-btn sm danger" type="button" title="删除" onClick={() => void removeModel(m)}>
+                      <IconTrash size={15} />
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -323,7 +317,7 @@ function ModelForm({ model, close }: { model?: ModelConfig; close: () => void })
         contextLimit: limit,
         anonymize: true,
         apiKey: apiKey.trim() ? apiKey.trim() : undefined,
-        isDefault: true
+        isDefault: model ? model.isDefault : true
       })
       await refresh()
       toast('已保存', 'success')

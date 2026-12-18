@@ -1,12 +1,29 @@
 import type { RulesConfig, SeatingLayout, TemplateSnapshot } from './types'
 
 export const APP_NAME = 'ClassWorkbench'
-export const APP_VERSION = '0.5.0'
+export const APP_VERSION = '0.6.0'
 export const SCHEMA_VERSION = 1
 
 /**
- * 默认 AI 模型：豆包（火山方舟 OpenAI 兼容接口）。
+ * 默认 AI 模型：智谱 GLM-4.7-Flash（智谱开放平台免费 Flash 系列，OpenAI 兼容接口）。
  * 免费额度仍需教师自己的 API Key；仓库与前端均不内置任何密钥。
+ */
+export const ZHIPU_DEFAULT_MODEL_ID = 'model_glm_default'
+export const ZHIPU_DEFAULT_MODEL = {
+  id: ZHIPU_DEFAULT_MODEL_ID,
+  name: '智谱 GLM-4.7-Flash',
+  type: 'openai' as const,
+  baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+  model: 'glm-4.7-flash',
+  contextLimit: 200000,
+  anonymize: true,
+  isDefault: true
+}
+export const ZHIPU_API_KEY_URL = 'https://bigmodel.cn/usercenter/proj-mgmt/apikeys'
+export const ZHIPU_SIGNUP_URL = 'https://bigmodel.cn'
+
+/**
+ * 可选模型：豆包（火山方舟 OpenAI 兼容接口），保留为可选项，不作为默认模型。
  */
 export const DOUBAO_DEFAULT_MODEL_ID = 'model_doubao_default'
 export const DOUBAO_DEFAULT_MODEL = {
@@ -17,7 +34,7 @@ export const DOUBAO_DEFAULT_MODEL = {
   model: 'doubao-seed-2-1-turbo-260628',
   contextLimit: 32768,
   anonymize: true,
-  isDefault: true
+  isDefault: false
 }
 export const DOUBAO_MODEL_OPTIONS = [
   { label: '豆包 Seed 2.1 Turbo（免费额度推荐）', value: 'doubao-seed-2-1-turbo-260628' },
@@ -145,7 +162,7 @@ export const STATUS_LABELS: Record<string, string> = {
 }
 
 export const MODEL_ERROR_MESSAGES: Record<string, string> = {
-  unauthorized: 'API Key 无效或没有访问权限（401 / 403）。请到“设置 → AI 助手”更新豆包 API Key。',
+  unauthorized: 'API Key 无效或没有访问权限（401 / 403）。请到“设置 → AI 助手”更新智谱 GLM API Key。',
   not_found: '接口地址或模型不存在（404）。请检查 Base URL 与模型名称。',
   rate_limit: '请求过于频繁或额度不足（429）。请稍后重试，或检查服务商配额。',
   timeout: '请求超时。请检查网络或本地模型服务状态后重试。',

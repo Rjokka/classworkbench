@@ -79,6 +79,17 @@ export async function callChatCompletion(
   if (config.type === 'openai') {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`
+    const body: Record<string, unknown> = {
+      model: config.model,
+      messages: payload.messages,
+      temperature: payload.temperature,
+      max_tokens: payload.maxTokens,
+      stream: false
+    }
+    // 智谱 GLM-4.5/4.6/4.7 系列默认开启思考模式；关闭以获得更快的结构化 JSON 输出
+    if (/bigmodel\.cn/i.test(baseUrl) && /^glm-4\.[5-7]/i.test(config.model)) {
+      body.thinking = { type: 'disabled' }
+    }
     let res: Response
     try {
       res = await fetchWithTimeout(
@@ -86,13 +97,7 @@ export async function callChatCompletion(
         {
           method: 'POST',
           headers,
-          body: JSON.stringify({
-            model: config.model,
-            messages: payload.messages,
-            temperature: payload.temperature,
-            max_tokens: payload.maxTokens,
-            stream: false
-          })
+          body: JSON.stringify(body)
         },
         timeoutMs,
         options?.signal
@@ -225,9 +230,9 @@ export async function testModelConnection(
       { ...config, baseUrl },
       apiKey,
       {
-        messages: [{ role: 'user', content: 'ping' }],
+        messages: [{ role: 'user', content: '请只回复 OK' }],
         temperature: 0,
-        maxTokens: 8
+        maxTokens: 32
       },
       { timeoutMs: 30_000 }
     )

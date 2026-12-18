@@ -19,15 +19,44 @@ function newCoreWithClass() {
 }
 
 describe('核心业务：班级、学生、考试与成绩', () => {
-  it('默认内置豆包模型，使用火山方舟兼容接口且不内置密钥', () => {
+  it('默认内置智谱 GLM-4.7-Flash，豆包保留为可选模型，均不内置密钥', () => {
     const core = new WorkbenchCore()
-    const model = core.getState().models.find((m) => m.isDefault)
-    expect(model?.name).toBe('豆包')
+    const models = core.getState().models
+    const model = models.find((m) => m.isDefault)
+    expect(model?.name).toBe('智谱 GLM-4.7-Flash')
     expect(model?.type).toBe('openai')
-    expect(model?.baseUrl).toBe('https://ark.cn-beijing.volces.com/api/v3')
-    expect(model?.model).toContain('doubao-seed')
+    expect(model?.baseUrl).toBe('https://open.bigmodel.cn/api/paas/v4')
+    expect(model?.model).toBe('glm-4.7-flash')
     expect(model?.anonymize).toBe(true)
     expect(model?.hasApiKey).toBe(false)
+    const doubao = models.find((m) => m.id === 'model_doubao_default')
+    expect(doubao?.name).toBe('豆包')
+    expect(doubao?.isDefault).toBe(false)
+    expect(doubao?.baseUrl).toBe('https://ark.cn-beijing.volces.com/api/v3')
+  })
+
+  it('旧版默认豆包升级后切换为智谱 GLM，豆包仍保留', () => {
+    const legacy = createInitialState()
+    legacy.models = [
+      {
+        id: 'model_doubao_default',
+        name: '豆包',
+        type: 'openai',
+        baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+        model: 'doubao-seed-2-1-turbo-260628',
+        contextLimit: 32768,
+        anonymize: true,
+        isDefault: true,
+        hasApiKey: true,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z'
+      }
+    ]
+    const core = new WorkbenchCore(legacy)
+    const models = core.getState().models
+    expect(models.find((m) => m.isDefault)?.id).toBe('model_glm_default')
+    expect(models.find((m) => m.id === 'model_doubao_default')?.isDefault).toBe(false)
+    expect(models.find((m) => m.id === 'model_doubao_default')?.hasApiKey).toBe(true)
   })
 
   it('建班自动创建日常座位方案；学号班内唯一', () => {

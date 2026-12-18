@@ -152,7 +152,7 @@ async function handleGenerateAI(
   }
   const apiKey = keyStore.getApiKey(modelId)
   if (model.type === 'openai' && !apiKey) {
-    throw new Error('请先在“设置 → AI 助手”填写豆包 API Key。')
+    throw new Error('请先在“设置 → AI 助手”填写智谱 GLM API Key。')
   }
   const plan = core.prepareAIRequest(reportId, modelId, anonymize, sectionKey)
   const controller = new AbortController()

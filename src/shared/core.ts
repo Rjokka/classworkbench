@@ -5,6 +5,8 @@ import {
   DEFAULT_SUBJECTS,
   DOUBAO_DEFAULT_MODEL,
   DOUBAO_DEFAULT_MODEL_ID,
+  ZHIPU_DEFAULT_MODEL,
+  ZHIPU_DEFAULT_MODEL_ID,
   SCHEMA_VERSION,
   TEMPLATES,
   WORKING_RELEASE_REPO,
@@ -72,27 +74,45 @@ export interface UndoSnapshot {
   createdStudentIds: string[]
 }
 
-function makeDefaultDoubaoModel(ts: string): ModelConfig {
+function makeZhipuDefaultModel(ts: string): ModelConfig {
   return {
-    ...DOUBAO_DEFAULT_MODEL,
+    ...ZHIPU_DEFAULT_MODEL,
     hasApiKey: false,
+    isDefault: true,
     createdAt: ts,
     updatedAt: ts
   }
 }
 
-function ensureDefaultModel(state: WorkbenchState, ts: string): void {
-  if (state.models.length === 0) {
-    state.models.push(makeDefaultDoubaoModel(ts))
-    return
+function makeDoubaoModel(ts: string): ModelConfig {
+  return {
+    ...DOUBAO_DEFAULT_MODEL,
+    hasApiKey: false,
+    isDefault: false,
+    createdAt: ts,
+    updatedAt: ts
   }
-  if (state.models.some((m) => m.isDefault)) return
-  const existing = state.models.find((m) => m.id === DOUBAO_DEFAULT_MODEL_ID)
-  if (existing) {
-    existing.isDefault = true
-    return
+}
+
+function ensureDefaultModels(state: WorkbenchState, ts: string): void {
+  const previousDefault = state.models.find((m) => m.isDefault)
+  let zhipu = state.models.find((m) => m.id === ZHIPU_DEFAULT_MODEL_ID)
+  if (!zhipu) {
+    zhipu = makeZhipuDefaultModel(ts)
+    state.models.unshift(zhipu)
   }
-  state.models.unshift(makeDefaultDoubaoModel(ts))
+  let doubao = state.models.find((m) => m.id === DOUBAO_DEFAULT_MODEL_ID)
+  if (!doubao) {
+    doubao = makeDoubaoModel(ts)
+    state.models.push(doubao)
+  }
+  // 旧版默认模型为豆包或没有默认模型时，升级后切换为智谱 GLM-4.7-Flash；自定义默认模型保持不变
+  const keepPrevious =
+    !!previousDefault &&
+    previousDefault.id !== DOUBAO_DEFAULT_MODEL_ID &&
+    previousDefault.id !== ZHIPU_DEFAULT_MODEL_ID
+  const targetId = keepPrevious ? previousDefault!.id : ZHIPU_DEFAULT_MODEL_ID
+  for (const m of state.models) m.isDefault = m.id === targetId
 }
 
 export function createInitialState(): WorkbenchState {
@@ -123,7 +143,7 @@ export function createInitialState(): WorkbenchState {
     seatingPlans: [],
     seats: [],
     reports: [],
-    models: [makeDefaultDoubaoModel(ts)],
+    models: [makeZhipuDefaultModel(ts), makeDoubaoModel(ts)],
     rules: { ...DEFAULT_RULES, forbiddenPhrases: [...DEFAULT_RULES.forbiddenPhrases] },
     rulesMarkdown: DEFAULT_RULES_MARKDOWN,
     defaultTemplateKey: 'subject_teacher'
@@ -159,7 +179,7 @@ export function normalizeState(raw: Partial<WorkbenchState> | null | undefined):
   }
   state.config.schemaVersion = SCHEMA_VERSION
   state.config.releaseRepo = state.config.releaseRepo || WORKING_RELEASE_REPO
-  ensureDefaultModel(state, base.models[0]?.createdAt ?? nowIso())
+  ensureDefaultModels(state, base.models[0]?.createdAt ?? nowIso())
   return state
 }
 
@@ -1178,7 +1198,8 @@ export class WorkbenchCore {
       config = existing
     } else {
       config = {
-        id: input.id === DOUBAO_DEFAULT_MODEL_ID ? DOUBAO_DEFAULT_MODEL_ID : newId('model'),
+        id:
+          input.id === ZHIPU_DEFAULT_MODEL_ID || input.id === DOUBAO_DEFAULT_MODEL_ID ? input.id : newId('model'),
         name,
         type: input.type,
         baseUrl,
@@ -1203,7 +1224,7 @@ export class WorkbenchCore {
     if (!model) return
     this.state.models = this.state.models.filter((m) => m.id !== id)
     if (this.state.models.length === 0) {
-      this.state.models.push(makeDefaultDoubaoModel(nowIso()))
+      this.state.models.push(makeZhipuDefaultModel(nowIso()))
       return
     }
     if (model.isDefault) {
