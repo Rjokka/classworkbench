@@ -26,6 +26,18 @@ interface SeatVisual {
 
 const FONT_FAMILY = '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", sans-serif'
 
+function cssVar(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return value || fallback
+}
+
+function hexToNumber(hex: string, fallback: number): number {
+  const clean = hex.replace('#', '')
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return fallback
+  return parseInt(clean, 16)
+}
+
 export function detectWebGL2(): boolean {
   try {
     const canvas = document.createElement('canvas')
@@ -85,7 +97,7 @@ export class ClassroomScene {
     }
     this.renderer = renderer
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
-    renderer.setClearColor(0xf5f9f3, 1)
+    renderer.setClearColor(0xf3f7fd, 1)
     renderer.domElement.style.display = 'block'
     renderer.domElement.style.width = '100%'
     renderer.domElement.style.height = '100%'
@@ -94,8 +106,8 @@ export class ClassroomScene {
     container.appendChild(renderer.domElement)
 
     this.scene = new THREE.Scene()
-    this.scene.background = new THREE.Color(0xf5f9f3)
-    this.scene.fog = new THREE.Fog(0xf5f9f3, 40, 75)
+    this.scene.background = new THREE.Color(0xf3f7fd)
+    this.scene.fog = new THREE.Fog(0xf3f7fd, 40, 75)
 
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200)
     this.camera.position.copy(this.obliquePos)
@@ -109,7 +121,7 @@ export class ClassroomScene {
     this.controls.target.copy(this.obliqueTarget)
     this.controls.update()
 
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xdce8d9, 1.35)
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xdbe8f8, 1.35)
     this.scene.add(hemi)
     const dir = new THREE.DirectionalLight(0xffffff, 1.5)
     dir.position.set(8, 16, 10)
@@ -119,7 +131,8 @@ export class ClassroomScene {
     this.scene.add(fill)
 
     const dragGeo = new THREE.RingGeometry(0.92, 1.12, 40)
-    const dragMat = new THREE.MeshBasicMaterial({ color: 0x4f9f83, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    const accent = hexToNumber(cssVar('--primary', '#3b82f6'), 0x3b82f6)
+    const dragMat = new THREE.MeshBasicMaterial({ color: accent, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
     this.dragTargetRing = new THREE.Mesh(dragGeo, dragMat)
     this.dragTargetRing.rotation.x = -Math.PI / 2
     this.dragTargetRing.position.y = 0.06
@@ -272,18 +285,19 @@ export class ClassroomScene {
     canvas.width = 1024
     canvas.height = 320
     const ctx = canvas.getContext('2d')!
-    ctx.fillStyle = '#2f6b57'
+    const accent = cssVar('--primary', '#3b82f6')
+    ctx.fillStyle = accent
     ctx.fillRect(0, 0, 1024, 320)
-    ctx.strokeStyle = '#e9f3ea'
+    ctx.strokeStyle = '#e4efff'
     ctx.lineWidth = 10
     ctx.strokeRect(18, 18, 988, 284)
-    ctx.fillStyle = '#f4fbf6'
+    ctx.fillStyle = '#ffffff'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.font = `700 88px ${FONT_FAMILY}`
     ctx.fillText('讲 台 · 前 方', 512, 140)
     ctx.font = `400 34px ${FONT_FAMILY}`
-    ctx.fillStyle = '#cfe5d8'
+    ctx.fillStyle = '#dbeafe'
     ctx.fillText('ClassWorkbench · 教室座位', 512, 236)
     const tex = new THREE.CanvasTexture(canvas)
     tex.colorSpace = THREE.SRGBColorSpace
@@ -300,9 +314,9 @@ export class ClassroomScene {
     canvas.height = 160
     const ctx = canvas.getContext('2d')!
     ctx.clearRect(0, 0, 512, 160)
-    const bg = variant === 'disabled' ? '#eef1ed' : variant === 'empty' ? '#ffffff' : '#ffffff'
-    const border = variant === 'disabled' ? '#cfd8ce' : '#c9ddcc'
-    const textColor = variant === 'disabled' ? '#95a199' : '#22302b'
+    const bg = variant === 'disabled' ? '#eef2f7' : '#ffffff'
+    const border = variant === 'disabled' ? '#d5e0ef' : '#c7dcfd'
+    const textColor = variant === 'disabled' ? '#8494a8' : '#172335'
     ctx.fillStyle = bg
     ctx.strokeStyle = border
     ctx.lineWidth = 8
@@ -360,14 +374,14 @@ export class ClassroomScene {
     staticGroup.userData.isStaticClassroom = true
     this.scene.add(staticGroup)
 
-    const floorMat = new THREE.MeshLambertMaterial({ color: 0xf1ead9 })
+    const floorMat = new THREE.MeshLambertMaterial({ color: 0xeef3fa })
     const floorGeo = new THREE.BoxGeometry(totalW + 4.5, 0.2, totalD + 5.5)
     const floor = new THREE.Mesh(floorGeo, floorMat)
     floor.position.set(0, -0.1, 0.2)
     staticGroup.add(floor)
     this.disposables.push(floorGeo, floorMat)
 
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0xfbfdf9 })
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0xfbfdff })
     const wallGeo = new THREE.BoxGeometry(totalW + 4.5, 4.6, 0.25)
     const wall = new THREE.Mesh(wallGeo, wallMat)
     wall.position.set(0, 2.3, -totalD / 2 - 2.3)
@@ -396,14 +410,14 @@ export class ClassroomScene {
     // 共享几何体与材质
     const deskGeo = new THREE.BoxGeometry(1.32, 0.09, 0.76)
     const deskMat = new THREE.MeshLambertMaterial({ color: 0xe6d3b3 })
-    const deskMatDisabled = new THREE.MeshLambertMaterial({ color: 0xd8dcd6 })
+    const deskMatDisabled = new THREE.MeshLambertMaterial({ color: 0xd8dee8 })
     const deskLegGeo = new THREE.BoxGeometry(0.08, 0.68, 0.62)
     const deskLegMat = new THREE.MeshLambertMaterial({ color: 0xb7a383 })
     const chairGeo = new THREE.BoxGeometry(0.62, 0.08, 0.56)
-    const chairMat = new THREE.MeshLambertMaterial({ color: 0xa9c4b4 })
+    const chairMat = new THREE.MeshLambertMaterial({ color: 0xa9c0e0 })
     const chairBackGeo = new THREE.BoxGeometry(0.62, 0.5, 0.08)
     const bodyGeo = new THREE.CapsuleGeometry(0.2, 0.34, 4, 10)
-    const bodyMat = new THREE.MeshLambertMaterial({ color: 0x86b6a1 })
+    const bodyMat = new THREE.MeshLambertMaterial({ color: 0x7aa5e8 })
     const headGeo = new THREE.SphereGeometry(0.17, 16, 12)
     const headMat = new THREE.MeshLambertMaterial({ color: 0xf6e6d6 })
     const hitGeo = new THREE.BoxGeometry(1.5, 1.5, 1.5)
@@ -411,7 +425,7 @@ export class ClassroomScene {
     const lockGeo = new THREE.RingGeometry(0.88, 0.99, 32)
     const lockMat = new THREE.MeshBasicMaterial({ color: 0xd9a441, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
     const selGeo = new THREE.RingGeometry(1.0, 1.16, 40)
-    const selMat = new THREE.MeshBasicMaterial({ color: 0xe58b5b, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+    const selMat = new THREE.MeshBasicMaterial({ color: hexToNumber(cssVar('--primary', '#3b82f6'), 0x3b82f6), side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
     this.disposables.push(
       deskGeo, deskMat, deskMatDisabled, deskLegGeo, deskLegMat, chairGeo, chairMat,
       chairBackGeo, bodyGeo, bodyMat, headGeo, headMat, hitGeo, hitMat, lockGeo, lockMat, selGeo, selMat
@@ -556,7 +570,7 @@ export class ClassroomScene {
   }
   private getDeskDisabledMat(_mesh: THREE.Mesh): THREE.Material {
     if (!this.deskMats.disabled) {
-      this.deskMats.disabled = new THREE.MeshLambertMaterial({ color: 0xd8dcd6 })
+      this.deskMats.disabled = new THREE.MeshLambertMaterial({ color: 0xd8dee8 })
       this.disposables.push(this.deskMats.disabled)
     }
     return this.deskMats.disabled

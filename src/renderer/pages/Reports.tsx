@@ -28,12 +28,12 @@ import { useApp } from '../state'
 import { AIModal } from './reports/AIModal'
 import { BatchGenerateModal } from './reports/BatchGenerateModal'
 
-const SECTION_TITLES: { key: ReportSectionKey; num: string; title: string; hint: string }[] = [
-  { key: 'overall', num: '01', title: '总体表现', hint: '数据事实：总分得分率、班级平均对比与数据完整性' },
-  { key: 'subjects', num: '02', title: '学科表现', hint: '各科得分率、班级平均与相对强弱' },
-  { key: 'trend', num: '03', title: '趋势变化', hint: '近三次考试的总分得分率变化' },
-  { key: 'causes', num: '04', title: '可能原因', hint: 'AI 推测，需教师核实，每条附数据依据' },
-  { key: 'teacher', num: '05', title: '教师观察与下一步', hint: '教师填写课堂观察与行动建议' }
+const SECTION_TITLES: { key: ReportSectionKey; num: string; title: string }[] = [
+  { key: 'overall', num: '01', title: '总体表现' },
+  { key: 'subjects', num: '02', title: '学科表现' },
+  { key: 'trend', num: '03', title: '趋势变化' },
+  { key: 'causes', num: '04', title: '可能原因' },
+  { key: 'teacher', num: '05', title: '教师观察与下一步' }
 ]
 
 export function ReportsPage() {
@@ -252,7 +252,6 @@ export function ReportsPage() {
   const openBatch = () => {
     showModal({
       title: '批量生成学习报告',
-      subtitle: '选择学生、模板与报告类型；可取消剩余任务，失败项可重试，已确认报告不会被覆盖。',
       size: 'xl',
       body: (close) => (
         <BatchGenerateModal
@@ -293,8 +292,7 @@ export function ReportsPage() {
     }
     const reportId = targetDetail.report.id
     showModal({
-      title: sectionKey ? `重写本节 · ${SECTION_TITLES.find((s) => s.key === sectionKey)?.title}` : '用 AI 补充成因分析',
-      subtitle: 'AI 只给出可验证假设，需教师核实；失败不会修改已有内容。',
+      title: sectionKey ? `重写本节 · ${SECTION_TITLES.find((s) => s.key === sectionKey)?.title}` : '用 AI 补充分析',
       size: 'lg',
       body: (close) => (
         <AIModal
@@ -321,9 +319,8 @@ export function ReportsPage() {
       message: (
         <div>
           <p>
-            确认后，<b>{selectedStudent?.name}</b> 的报告将标记为“已确认”并锁定为只读。
+            确认后，<b>{selectedStudent?.name}</b> 的报告将锁定为只读，可随时解锁修改。
           </p>
-          <p className="muted">仍可随时点击“解锁修改”恢复草稿状态；导出 PDF 时会显示“已确认”。</p>
         </div>
       ),
       confirmText: '确认并锁定'
@@ -363,18 +360,9 @@ export function ReportsPage() {
       if (!saved) return
     }
     const ok = await confirmAction({
-      title: '导出 PDF · 敏感信息提示',
+      title: '导出 PDF',
       confirmText: '继续导出',
-      message: (
-        <div>
-          <p>导出的 PDF 将包含学生姓名、学号、成绩与教师观察等敏感信息。</p>
-          <ul className="confirm-list">
-            <li>文件保存到你在系统对话框中选择的位置，应用不保留副本、不上传。</li>
-            <li>文件名不含学生姓名；请妥善保管导出文件。</li>
-            <li>报告为教学辅助材料，AI 内容为推测，需教师核实。</li>
-          </ul>
-        </div>
-      )
+      message: <p>PDF 包含学生姓名、学号与成绩，请妥善保管。</p>
     })
     if (!ok) return
     try {
@@ -435,7 +423,7 @@ export function ReportsPage() {
           <p>
             {students.length === 0
               ? '请先在成绩中心添加学生或通过成绩导入自动创建。'
-              : '导入成绩后，可一键为全班生成数据版报告，再按需用 AI 补充成因分析。'}
+              : '导入成绩后即可生成报告。'}
           </p>
           <div className="action-group">
             <button
@@ -478,9 +466,8 @@ export function ReportsPage() {
     <div className="page-reports">
       <div className="page-head">
         <div>
-          <div className="eyebrow">学情报告 · {currentClass.name} / {currentExam.name}</div>
-          <h2>先看数据，再谈原因</h2>
-          <p>数据事实由本地计算，AI 只补充可验证的成因假设；每份报告都需要教师审阅、修改、确认。</p>
+          <div className="eyebrow">{currentClass.name} · {currentExam.name}</div>
+          <h2>学情报告</h2>
         </div>
         <div className="page-actions">
           <button className="btn btn-primary" type="button" onClick={openBatch}>
@@ -574,12 +561,10 @@ export function ReportsPage() {
                               )}
                             </span>
                             <span className={`tag ${detail.report.mode === 'ai' ? 'blue' : 'gray'}`}>
-                              {detail.report.mode === 'ai' ? 'AI 辅助版' : '数据版'}
+                              {detail.report.mode === 'ai' ? 'AI 版' : '数据版'}
                             </span>
                             {detail.modelInfo.providerType !== 'none' && (
-                              <span className="muted small">
-                                {detail.modelInfo.modelName} · {detail.modelInfo.anonymized ? '已匿名化' : '未匿名化'}
-                              </span>
+                              <span className="report-model-name">{detail.modelInfo.modelName}</span>
                             )}
                           </>
                         ) : (
@@ -620,7 +605,7 @@ export function ReportsPage() {
                       {!locked ? (
                         <button className="btn" type="button" onClick={() => void openAI()}>
                           <IconSparkles size={15} />
-                          <span>{detail.report.mode === 'ai' ? '重新补充 AI 分析' : '用 AI 补充成因分析'}</span>
+                          <span>{detail.report.mode === 'ai' ? '重新生成 AI 分析' : 'AI 补充分析'}</span>
                         </button>
                       ) : (
                         <button className="btn" type="button" onClick={() => void unlock()}>
@@ -648,18 +633,17 @@ export function ReportsPage() {
               {detail && draft && m && (
                 <>
                   {!m.complete && (
-                    <div className="notice warn">
+                    <div className="notice warn compact">
                       <IconAlert size={16} />
-                      <div>
-                        <b>数据不完整：{m.missingSubjects.map((x) => `${x.name}${x.status === 'absent' ? '缺考' : x.status === 'exempt' ? '免考' : '未录入'}`).join('、')}</b>
-                        <p>缺考 / 免考 / 未录入不参与平均分、得分率与排名；本次不计算总分趋势，AI 也不会对缺失科目做推断。</p>
-                      </div>
+                      <span>
+                        数据不完整：{m.missingSubjects.map((x) => `${x.name}${x.status === 'absent' ? '缺考' : x.status === 'exempt' ? '免考' : '未录入'}`).join('、')}
+                      </span>
                     </div>
                   )}
                   {locked && (
                     <div className="notice info compact">
                       <IconLock size={15} />
-                      <span>报告已确认并锁定为只读；如需修改或重新生成，请点击“解锁修改”。</span>
+                      <span>报告已锁定，点击“解锁修改”可继续编辑。</span>
                     </div>
                   )}
 
@@ -667,30 +651,21 @@ export function ReportsPage() {
                     <div className="metric-card">
                       <span>总分得分率</span>
                       <b>{pct(m.totalRate)}</b>
-                      <small>{m.complete ? `${m.normalCount}/${m.totalSubjectCount} 科完整` : '非全科，仅参考已录入科目'}</small>
+                      <small>{m.complete ? `${m.normalCount}/${m.totalSubjectCount} 科完整` : '非全科'}</small>
                     </div>
                     <div className="metric-card">
                       <span>班级平均</span>
                       <b>{pct(m.classAvgRate)}</b>
-                      <small>{m.classDiff != null ? `较班级平均 ${pp(m.classDiff)}` : '仅完整总分参与'}</small>
+                      <small>{m.classDiff != null ? `较班级 ${pp(m.classDiff)}` : '—'}</small>
                     </div>
                     <div className="metric-card">
-                      <span>较上次考试</span>
+                      <span>较上次</span>
                       <b>{m.totalDelta != null ? pp(m.totalDelta) : '—'}</b>
                       <small>{m.prevRate != null ? `上次 ${pct(m.prevRate)}` : '暂无对比'}</small>
                     </div>
                     <div className="metric-card">
-                      <span>{showRank ? '班级位次（仅内部）' : '数据完整性'}</span>
+                      <span>{showRank ? '班级位次' : '数据完整性'}</span>
                       <b>{showRank ? `${m.rank}/${m.rankTotal}` : m.dataCompleteness}</b>
-                      <small>
-                        {showRank
-                          ? m.percentile != null
-                            ? `百分位 ${m.percentile.toFixed(0)}%`
-                            : '有效人数不足 2 人'
-                          : m.complete
-                            ? '全部科目正常录入'
-                            : `缺失：${m.missingSubjects.map((x) => x.name).join('、')}`}
-                      </small>
                     </div>
                   </div>
 
@@ -715,7 +690,6 @@ export function ReportsPage() {
                   <ReportSection
                     num="01"
                     title="总体表现"
-                    hint={SECTION_TITLES[0].hint}
                     aiBadge={draft.sections.overall.aiGenerated}
                     locked={locked}
                     onRewrite={() => void openAI('overall')}
@@ -734,7 +708,7 @@ export function ReportsPage() {
                     {draft.sections.overall.aiNarrative && (
                       <div className="ai-narrative">
                         <div className="ai-narrative-head">
-                          <IconSparkles size={14} /> AI 补充叙述（需教师核实）
+                          <IconSparkles size={14} /> AI 补充
                         </div>
                         {locked ? (
                           <p>{draft.sections.overall.aiNarrative}</p>
@@ -755,7 +729,6 @@ export function ReportsPage() {
                   <ReportSection
                     num="02"
                     title="学科表现"
-                    hint={SECTION_TITLES[1].hint}
                     aiBadge={draft.sections.subjects.aiGenerated}
                     locked={locked}
                     onRewrite={() => void openAI('subjects')}
@@ -800,7 +773,7 @@ export function ReportsPage() {
                     {draft.sections.subjects.aiNarrative && (
                       <div className="ai-narrative">
                         <div className="ai-narrative-head">
-                          <IconSparkles size={14} /> AI 补充叙述（需教师核实）
+                          <IconSparkles size={14} /> AI 补充
                         </div>
                         {locked ? (
                           <p>{draft.sections.subjects.aiNarrative}</p>
@@ -821,7 +794,6 @@ export function ReportsPage() {
                   <ReportSection
                     num="03"
                     title="趋势变化"
-                    hint={SECTION_TITLES[2].hint}
                     aiBadge={draft.sections.trend.aiGenerated}
                     locked={locked}
                     onRewrite={() => void openAI('trend')}
@@ -841,7 +813,7 @@ export function ReportsPage() {
                     {draft.sections.trend.aiNarrative && (
                       <div className="ai-narrative">
                         <div className="ai-narrative-head">
-                          <IconSparkles size={14} /> AI 补充叙述（需教师核实）
+                          <IconSparkles size={14} /> AI 补充
                         </div>
                         {locked ? (
                           <p>{draft.sections.trend.aiNarrative}</p>
@@ -862,9 +834,7 @@ export function ReportsPage() {
                   <ReportSection
                     num="04"
                     title="可能原因"
-                    hint={SECTION_TITLES[3].hint}
                     aiBadge={draft.sections.causes.aiGenerated}
-                    aiDisclaimer
                     locked={locked}
                     onRewrite={() => void openAI('causes')}
                   >
@@ -874,7 +844,7 @@ export function ReportsPage() {
                         {!locked && (
                           <button className="btn btn-sm btn-primary" type="button" onClick={() => void openAI('causes')}>
                             <IconSparkles size={15} />
-                            <span>用 AI 补充成因分析</span>
+                            <span>AI 补充分析</span>
                           </button>
                         )}
                       </div>
@@ -894,7 +864,6 @@ export function ReportsPage() {
                                   aria-label="假设标题"
                                 />
                               )}
-                              <span className="tag orange xs">AI 推测，需教师核实</span>
                               {!locked && (
                                 <button
                                   className="icon-btn danger sm"
@@ -921,17 +890,12 @@ export function ReportsPage() {
                         ))}
                       </div>
                     )}
-                    <div className="disclaimer-line">
-                      <IconAlert size={14} />
-                      <span>{draft.sections.causes.disclaimer}</span>
-                    </div>
                   </ReportSection>
 
                   {/* 05 教师观察与下一步 */}
                   <ReportSection
                     num="05"
                     title="教师观察与下一步"
-                    hint={SECTION_TITLES[4].hint}
                     aiBadge={draft.sections.teacher.aiGenerated}
                     locked={locked}
                     onRewrite={() => void openAI('teacher')}
@@ -943,7 +907,7 @@ export function ReportsPage() {
                         className="section-textarea"
                         value={draft.sections.teacher.body}
                         rows={4}
-                        placeholder="填写课堂观察、作业情况与下一步计划；请勿填写与教学无关的敏感信息。"
+                        placeholder="填写课堂观察与下一步计划"
                         onChange={(e) => updateDraft((c) => { c.sections.teacher.body = e.target.value; c.sections.teacher.editedByTeacher = true })}
                         aria-label="教师观察与下一步"
                       />
@@ -951,7 +915,7 @@ export function ReportsPage() {
                     {draft.sections.teacher.aiNextSteps.length > 0 && (
                       <div className="ai-next-steps">
                         <div className="ai-narrative-head">
-                          <IconSparkles size={14} /> AI 建议的下一步（需教师核实）
+                          <IconSparkles size={14} /> AI 建议
                         </div>
                         <ol>
                           {draft.sections.teacher.aiNextSteps.map((step, idx) => (
@@ -1006,9 +970,7 @@ export function ReportsPage() {
                     <IconFile size={22} />
                   </span>
                   <h3>{selectedStudent.name} 的报告尚未生成</h3>
-                  <p>
-                    先生成数据版报告（本地计算，不调用模型）；之后可用 AI 补充可验证的成因假设，或由你直接填写观察与建议。
-                  </p>
+                  <p>先生成数据版报告，再用 AI 补充分析或直接填写观察与建议。</p>
                   {selectedMetrics && (
                     <div className="placeholder-metrics">
                       <span>总分得分率 {pct(selectedMetrics.totalRate)}</span>
@@ -1040,18 +1002,14 @@ export function ReportsPage() {
 function ReportSection({
   num,
   title,
-  hint,
   aiBadge,
-  aiDisclaimer,
   locked,
   onRewrite,
   children
 }: {
   num: string
   title: string
-  hint: string
   aiBadge?: boolean
-  aiDisclaimer?: boolean
   locked: boolean
   onRewrite?: () => void
   children: ReactNode
@@ -1064,10 +1022,8 @@ function ReportSection({
           <div>
             <h4>
               {title}
-              {aiDisclaimer && <span className="tag orange xs" style={{ marginLeft: 8 }}>AI 推测，需教师核实</span>}
-              {aiBadge && !aiDisclaimer && <span className="tag blue xs" style={{ marginLeft: 8 }}>含 AI 补充</span>}
+              {aiBadge && <span className="tag blue xs" style={{ marginLeft: 8 }}>AI 补充</span>}
             </h4>
-            <p>{hint}</p>
           </div>
         </div>
         {!locked && onRewrite && (
@@ -1117,32 +1073,32 @@ function TrendChart({ trend, note }: { trend: StudentMetrics['trend']; note: str
           const y = padTop + plotH * (1 - g)
           return (
             <g key={g}>
-              <line x1={padX} x2={width - padX} y1={y} y2={y} stroke="#e4ece2" strokeWidth="1" strokeDasharray={g === 0 ? undefined : '3 4'} />
-              <text x={padX - 8} y={y + 4} textAnchor="end" fontSize="10" fill="#8b9891">
+              <line x1={padX} x2={width - padX} y1={y} y2={y} stroke="var(--line)" strokeWidth="1" strokeDasharray={g === 0 ? undefined : '3 4'} />
+              <text x={padX - 8} y={y + 4} textAnchor="end" fontSize="10" fill="var(--muted-2)">
                 {Math.round(g * 100)}%
               </text>
             </g>
           )
         })}
-        {linePoints && <polyline points={linePoints} fill="none" stroke="#2f7a62" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
+        {linePoints && <polyline points={linePoints} fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
         {points.map((p) => (
           <g key={p.examId}>
             {p.y != null ? (
               <>
-                <circle cx={p.x} cy={p.y} r="5" fill="#ffffff" stroke="#2f7a62" strokeWidth="2.5" />
-                <text x={p.x} y={(p.y ?? 0) - 10} textAnchor="middle" fontSize="11" fontWeight="700" fill="#235a48">
+                <circle cx={p.x} cy={p.y} r="5" fill="#ffffff" stroke="var(--primary)" strokeWidth="2.5" />
+                <text x={p.x} y={(p.y ?? 0) - 10} textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--primary-dark)">
                   {pct(p.rate)}
                 </text>
               </>
             ) : (
-              <text x={p.x} y={padTop + plotH - 8} textAnchor="middle" fontSize="10" fill="#b08a45">
+              <text x={p.x} y={padTop + plotH - 8} textAnchor="middle" fontSize="10" fill="var(--gold)">
                 不可比
               </text>
             )}
-            <text x={p.x} y={height - 14} textAnchor="middle" fontSize="11" fill="#52635b">
+            <text x={p.x} y={height - 14} textAnchor="middle" fontSize="11" fill="var(--ink-2)">
               {p.label}
             </text>
-            <text x={p.x} y={height - 2} textAnchor="middle" fontSize="9.5" fill="#94a19a">
+            <text x={p.x} y={height - 2} textAnchor="middle" fontSize="9.5" fill="var(--muted-2)">
               {p.examDate || ''}
             </text>
           </g>

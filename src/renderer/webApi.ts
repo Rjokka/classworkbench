@@ -18,6 +18,34 @@ import type {
 import { todayIso } from '@shared/utils'
 
 const STORAGE_KEY = 'classworkbench.web.state.v1'
+const KEY_STORAGE = 'classworkbench.web.keys.v1'
+
+function loadKeysFromSession(): Map<string, string> {
+  const map = new Map<string, string>()
+  try {
+    const raw = sessionStorage.getItem(KEY_STORAGE)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (parsed && typeof parsed === 'object') {
+        for (const [k, v] of Object.entries(parsed)) {
+          if (typeof v === 'string' && v) map.set(k, v)
+        }
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return map
+}
+
+function saveKeysToSession(map: Map<string, string>): void {
+  try {
+    if (map.size === 0) sessionStorage.removeItem(KEY_STORAGE)
+    else sessionStorage.setItem(KEY_STORAGE, JSON.stringify(Object.fromEntries(map)))
+  } catch {
+    /* ignore */
+  }
+}
 
 function loadStateFromStorage(): { state: unknown; warning?: string } {
   try {
@@ -50,8 +78,8 @@ export function createWebApi(): WorkbenchApi {
   const initial = loadStateFromStorage()
   const core = new WorkbenchCore(initial.state as any)
   const warnings: string[] = initial.warning ? [initial.warning] : []
-  /** 在线体验版只在内存中保存 API Key，不写入 localStorage。 */
-  const apiKeys = new Map<string, string>()
+  /** 在线体验版只在当前标签页会话中保存 API Key，不写入 localStorage、不进入仓库。 */
+  const apiKeys = loadKeysFromSession()
   const activeControllers = new Map<string, AbortController>()
 
   function syncKeyFlags(): void {
@@ -97,7 +125,7 @@ export function createWebApi(): WorkbenchApi {
     }
     const apiKey = apiKeys.get(model.id)
     if (model.type === 'openai' && !apiKey) {
-      throw new Error('该云端模型尚未配置 API Key，请到“设置 → 模型服务”中填写。')
+      throw new Error('请先在“设置 → AI 助手”填写豆包 API Key。')
     }
     const plan = core.prepareAIRequest(input.reportId, input.modelId, input.anonymize, sectionKey)
     const controller = new AbortController()
@@ -286,6 +314,7 @@ export function createWebApi(): WorkbenchApi {
         const key = String(input.apiKey).trim()
         if (key) apiKeys.set(config.id, key)
         else apiKeys.delete(config.id)
+        saveKeysToSession(apiKeys)
       }
       syncKeyFlags()
       persist()
@@ -294,6 +323,7 @@ export function createWebApi(): WorkbenchApi {
     async deleteModel(id) {
       core.deleteModel(id)
       apiKeys.delete(id)
+      saveKeysToSession(apiKeys)
       syncKeyFlags()
       persist()
     },
@@ -415,6 +445,7 @@ export function createWebApi(): WorkbenchApi {
           const key = String(input.model.apiKey).trim()
           if (key) apiKeys.set(config.id, key)
           else apiKeys.delete(config.id)
+          saveKeysToSession(apiKeys)
         }
         syncKeyFlags()
       }
@@ -424,6 +455,8 @@ export function createWebApi(): WorkbenchApi {
     async clearAllData() {
       core.resetAllData()
       apiKeys.clear()
+      saveKeysToSession(apiKeys)
+      syncKeyFlags()
       persist()
     },
     async checkUpdate(): Promise<UpdateCheckResult> {

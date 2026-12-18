@@ -19,6 +19,17 @@ function newCoreWithClass() {
 }
 
 describe('核心业务：班级、学生、考试与成绩', () => {
+  it('默认内置豆包模型，使用火山方舟兼容接口且不内置密钥', () => {
+    const core = new WorkbenchCore()
+    const model = core.getState().models.find((m) => m.isDefault)
+    expect(model?.name).toBe('豆包')
+    expect(model?.type).toBe('openai')
+    expect(model?.baseUrl).toBe('https://ark.cn-beijing.volces.com/api/v3')
+    expect(model?.model).toContain('doubao-seed')
+    expect(model?.anonymize).toBe(true)
+    expect(model?.hasApiKey).toBe(false)
+  })
+
   it('建班自动创建日常座位方案；学号班内唯一', () => {
     const { core, cls } = newCoreWithClass()
     const plans = core.getState().seatingPlans.filter((p) => p.classId === cls.id)

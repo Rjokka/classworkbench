@@ -299,7 +299,7 @@ export function ImportWizard() {
           <IconSheet size={22} />
         </span>
         <h3>先选择或创建一场考试</h3>
-        <p>成绩导入需要指定班级与考试，并配置考试科目与满分。</p>
+        <p>创建考试并配置科目后即可导入。</p>
         <button
           className="btn btn-primary"
           type="button"
@@ -375,7 +375,7 @@ export function ImportWizard() {
                 <IconUpload size={22} />
               </span>
               <h4>上传 .xlsx / .csv 文件</h4>
-              <p>选择本地成绩表，自动识别学号、姓名与科目列；支持多工作表选择与标题行调整。</p>
+              <p>自动识别学号、姓名与科目列。</p>
               <span className="btn btn-accent btn-sm">{parsing ? '解析中…' : '选择文件'}</span>
             </button>
             <button className="source-card" type="button" onClick={openPasteModal}>
@@ -383,7 +383,7 @@ export function ImportWizard() {
                 <IconClipboard size={22} />
               </span>
               <h4>从 Excel 粘贴</h4>
-              <p>在 Excel 中复制含标题的成绩表，粘贴到这里即可预览；无需另存文件。</p>
+              <p>从 Excel 复制表格，直接粘贴。</p>
               <span className="btn btn-sm">粘贴表格</span>
             </button>
             {security.isWeb && (
@@ -393,7 +393,7 @@ export function ImportWizard() {
                   <IconSheet size={22} />
                 </span>
                 <h4>使用示例成绩</h4>
-                <p>30 名在册学生 + 1 名新学生；含 1 处越界错误、1 人缺考、1 科未录入，用于体验完整校验与撤销。</p>
+                <p>含新学生、越界分数、缺考与未录入。</p>
                 <span className="btn btn-sm">载入示例</span>
               </button>
             )}
@@ -410,12 +410,6 @@ export function ImportWizard() {
             }}
           />
           {error && <div className="inline-error">{error}</div>}
-          <div className="source-note">
-            <IconLock size={15} />
-            <span>
-              原始文件只在本机解析，不复制到应用目录、不上传；导入批次仅记录文件名、列映射与摘要。支持 <b>.xlsx / .csv / 从 Excel 粘贴</b>。
-            </span>
-          </div>
         </div>
       )}
 
@@ -424,9 +418,7 @@ export function ImportWizard() {
           <div className="preview-toolbar">
             <div>
               <h4>来源：{workbook.fileName}</h4>
-              <span className="small muted">
-                共 {dataRowCount} 行数据 · 列映射可调整 · 点击预览中的分数格可直接修正
-              </span>
+              <span className="small muted">共 {dataRowCount} 行数据</span>
             </div>
             <div className="action-group">
               {workbook.sheets.length > 1 && (
@@ -460,7 +452,6 @@ export function ImportWizard() {
           <div className="mapping-section">
             <div className="mapping-head">
               <h4>列映射与满分</h4>
-              <span className="small muted">非成绩列默认忽略并明示；各科满分可在此调整（会同步到考试科目设置）。</span>
             </div>
             <div className="mapping-grid">
               <div className="map-item">
@@ -544,9 +535,7 @@ export function ImportWizard() {
 
           <div className="preview-toolbar">
             <h4>预览与校验</h4>
-            <span className="small muted">
-              分数格可直接编辑；输入“缺考 / 请假 / 病假”“免考”或留空（未录入）；留空不会当作 0 分。
-            </span>
+            <span className="small muted">分数格可直接编辑</span>
           </div>
           <div className="preview-wrap">
             <table className="data-table import-preview-table">

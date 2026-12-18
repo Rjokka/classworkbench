@@ -173,10 +173,7 @@ export function GradeSheetTab() {
       {!hasAnyScore && (
         <div className="notice info">
           <IconAlert size={16} />
-          <div>
-            <b>本次考试尚未录入成绩</b>
-            <p>可以通过成绩导入向导导入 .xlsx / .csv / 粘贴的成绩，或直接在下方表格中点击单元格录入。</p>
-          </div>
+          <b>本次考试尚未录入成绩</b>
           <button
             className="btn btn-sm btn-primary"
             type="button"
@@ -191,7 +188,7 @@ export function GradeSheetTab() {
         <div className="stat-card">
           <span>班级平均总分得分率</span>
           <b>{pct(sheet.stats.avgTotalRate)}</b>
-          <small>仅完整总分学生参与（{sheet.stats.completeCount} 人）</small>
+          <small>完整总分 {sheet.stats.completeCount} 人</small>
         </div>
         <div className="stat-card">
           <span>数据完整性</span>
@@ -199,7 +196,7 @@ export function GradeSheetTab() {
             {sheet.stats.completeCount}
             <small className="inline-small"> / {sheet.stats.totalStudents}</small>
           </b>
-          <small>{sheet.stats.incompleteCount ? `${sheet.stats.incompleteCount} 人不完整，不参与排名与趋势` : '全班数据完整'}</small>
+          <small>{sheet.stats.incompleteCount ? `${sheet.stats.incompleteCount} 人不完整` : '全班完整'}</small>
         </div>
         <div className="stat-card">
           <span>考试科目</span>
@@ -209,7 +206,7 @@ export function GradeSheetTab() {
         <div className="stat-card">
           <span>有效成绩</span>
           <b>{sheet.stats.subjects.reduce((acc, s) => acc + s.validCount, 0)}</b>
-          <small>缺考 / 免考 / 未录入不计入统计</small>
+          <small>仅正常成绩</small>
         </div>
       </div>
 
@@ -217,7 +214,7 @@ export function GradeSheetTab() {
         <div className="panel-head">
           <div>
             <h3>学科统计</h3>
-            <p>及格线 {Math.round(sheet.stats.passThreshold * 100)}% · 优秀线 {Math.round(sheet.stats.excellentThreshold * 100)}% · 分母为正常成绩人数</p>
+            <p>及格 {Math.round(sheet.stats.passThreshold * 100)}% · 优秀 {Math.round(sheet.stats.excellentThreshold * 100)}%</p>
           </div>
         </div>
         <div className="table-wrap">
@@ -262,7 +259,6 @@ export function GradeSheetTab() {
         <div className="panel-head">
           <div>
             <h3>成绩表</h3>
-            <p>点击任意成绩格可修正分数或状态；缺考 / 免考 / 未录入不计入平均与排名。</p>
           </div>
           <div className="action-group">
             <button className="btn btn-sm" type="button" onClick={() => setGradesTab('students')}>

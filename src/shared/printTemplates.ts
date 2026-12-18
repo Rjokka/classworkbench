@@ -10,19 +10,19 @@ const BASE_CSS = `
   html, body { margin: 0; padding: 0; }
   body {
     font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Source Han Sans SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
-    color: #22302b;
+    color: #172335;
     background: #ffffff;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
   .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
-  .badge.green { background: #e4f2ea; color: #23604d; }
-  .badge.orange { background: #fcebdd; color: #9a4b22; }
-  .badge.blue { background: #e8f1f7; color: #315e7d; }
-  .badge.gray { background: #eef1ee; color: #4f5e57; }
-  .muted { color: #6d7c75; }
+  .badge.green { background: #edf4ff; color: #2563c9; }
+  .badge.orange { background: #fdf0e9; color: #b85f2e; }
+  .badge.blue { background: #edf4ff; color: #2563c9; }
+  .badge.gray { background: #f1f5fa; color: #5e7088; }
+  .muted { color: #5e7088; }
   .evidence { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-  .evidence span { background: #f2f6f1; border: 1px solid #e0e9dd; color: #4c5d55; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; }
+  .evidence span { background: #f1f6fd; border: 1px solid #dce8fb; color: #4a5a70; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; }
 `
 
 function reportCss(): string {
@@ -30,34 +30,34 @@ function reportCss(): string {
   ${BASE_CSS}
   @page { size: A4 portrait; margin: 14mm 13mm 14mm 13mm; }
   body { font-size: 12.5px; line-height: 1.65; }
-  .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #2f7a62; padding-bottom: 10px; margin-bottom: 14px; }
-  .head h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: 0.5px; color: #1f3a31; }
-  .head .sub { font-size: 12px; color: #5d6d65; }
-  .head .meta { text-align: right; font-size: 11px; color: #5d6d65; line-height: 1.7; }
-  .student-line { display: flex; gap: 16px; align-items: baseline; background: #f4f8f3; border: 1px solid #e0eadf; border-radius: 10px; padding: 9px 12px; margin-bottom: 12px; }
-  .student-line b { font-size: 16px; color: #1f3a31; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #3b82f6; padding-bottom: 10px; margin-bottom: 14px; }
+  .head h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: 0.5px; color: #172335; }
+  .head .sub { font-size: 12px; color: #5e7088; }
+  .head .meta { text-align: right; font-size: 11px; color: #5e7088; line-height: 1.7; }
+  .student-line { display: flex; gap: 16px; align-items: baseline; background: #f7faff; border: 1px solid #e3eaf3; border-radius: 10px; padding: 9px 12px; margin-bottom: 12px; }
+  .student-line b { font-size: 16px; color: #172335; }
   .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
-  .metric { border: 1px solid #e2ebe0; border-radius: 10px; padding: 8px 10px; background: #fbfdfb; }
-  .metric .k { font-size: 10.5px; color: #6d7c75; }
-  .metric .v { font-size: 17px; font-weight: 700; color: #1f3a31; margin-top: 2px; }
-  .metric .s { font-size: 10.5px; color: #6d7c75; margin-top: 1px; }
-  .section { border: 1px solid #e3ebe1; border-radius: 12px; padding: 10px 13px; margin-bottom: 10px; page-break-inside: avoid; }
-  .section h2 { margin: 0 0 6px; font-size: 14px; color: #235a48; display: flex; align-items: center; gap: 8px; }
-  .section h2 .num { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 7px; background: #e4f2ea; color: #23604d; font-size: 11px; }
+  .metric { border: 1px solid #e3eaf3; border-radius: 10px; padding: 8px 10px; background: #ffffff; }
+  .metric .k { font-size: 10.5px; color: #5e7088; }
+  .metric .v { font-size: 17px; font-weight: 700; color: #172335; margin-top: 2px; }
+  .metric .s { font-size: 10.5px; color: #5e7088; margin-top: 1px; }
+  .section { border: 1px solid #e3eaf3; border-radius: 12px; padding: 10px 13px; margin-bottom: 10px; page-break-inside: avoid; }
+  .section h2 { margin: 0 0 6px; font-size: 14px; color: #2563c9; display: flex; align-items: center; gap: 8px; }
+  .section h2 .num { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 7px; background: #edf4ff; color: #2563c9; font-size: 11px; }
   .section p { margin: 4px 0; }
-  .ai-block { margin-top: 8px; padding: 8px 10px; background: #f7fbf8; border: 1px dashed #b9d8c8; border-radius: 9px; }
-  .ai-block .ai-title { font-size: 11px; font-weight: 700; color: #23604d; margin-bottom: 3px; }
-  .hypothesis { border: 1px solid #dce9df; border-radius: 9px; padding: 8px 10px; margin-top: 7px; background: #fbfdfb; }
-  .hypothesis h3 { margin: 0 0 3px; font-size: 12.5px; color: #234f40; }
+  .ai-block { margin-top: 8px; padding: 8px 10px; background: #f7faff; border: 1px dashed #c7dcfd; border-radius: 9px; }
+  .ai-block .ai-title { font-size: 11px; font-weight: 700; color: #2563c9; margin-bottom: 3px; }
+  .hypothesis { border: 1px solid #e3eaf3; border-radius: 9px; padding: 8px 10px; margin-top: 7px; background: #ffffff; }
+  .hypothesis h3 { margin: 0 0 3px; font-size: 12.5px; color: #1f4fae; }
   table { width: 100%; border-collapse: collapse; margin: 6px 0 4px; font-size: 11.5px; }
-  th, td { border: 1px solid #e0e9de; padding: 4px 6px; text-align: left; word-break: break-word; }
-  th { background: #f1f6f0; color: #3f534a; font-weight: 600; }
+  th, td { border: 1px solid #e3eaf3; padding: 4px 6px; text-align: left; word-break: break-word; }
+  th { background: #f1f6fd; color: #35465c; font-weight: 600; }
   td.num, th.num { text-align: right; white-space: nowrap; }
-  .tag-strong { color: #23604d; font-weight: 600; }
-  .tag-weak { color: #a3512a; font-weight: 600; }
+  .tag-strong { color: #2563c9; font-weight: 600; }
+  .tag-weak { color: #b85f2e; font-weight: 600; }
   .tag-miss { color: #8b5e12; font-weight: 600; }
-  .foot { margin-top: 12px; padding-top: 8px; border-top: 1px solid #e2ebe0; font-size: 10.5px; color: #6d7c75; display: flex; justify-content: space-between; gap: 12px; }
-  .warn { background: #fdf6e7; border: 1px solid #f0ddb5; color: #7c5a18; border-radius: 8px; padding: 6px 9px; font-size: 11px; margin-bottom: 10px; }
+  .foot { margin-top: 12px; padding-top: 8px; border-top: 1px solid #e3eaf3; font-size: 10.5px; color: #5e7088; display: flex; justify-content: space-between; gap: 12px; }
+  .warn { background: #fbf3df; border: 1px solid #ead9b0; color: #8a6216; border-radius: 8px; padding: 6px 9px; font-size: 11px; margin-bottom: 10px; }
   .break { page-break-inside: auto; }
   `
 }
@@ -72,9 +72,9 @@ export function buildReportPrintHTML(detail: ReportDetail): string {
   const showRank = metrics.rules.showRank && m.rank != null
   const generatedAt = new Date().toLocaleString('zh-CN', { hour12: false })
 
-  const aiNarrative = (text?: string, label = 'AI 补充叙述（需教师核实）') =>
+  const aiNarrative = (text?: string, label = 'AI 补充') =>
     text
-      ? `<div class="ai-block"><div class="ai-title">✦ ${escapeHtml(label)}</div><p>${escapeHtml(text)}</p></div>`
+      ? `<div class="ai-block"><div class="ai-title">${escapeHtml(label)}</div><p>${escapeHtml(text)}</p></div>`
       : ''
 
   const subjectRows = m.subjects
@@ -110,16 +110,16 @@ export function buildReportPrintHTML(detail: ReportDetail): string {
     ? content.sections.causes.hypotheses
         .map(
           (h) => `<div class="hypothesis">
-            <h3>${escapeHtml(h.title)} <span class="badge orange">AI 推测，需教师核实</span></h3>
+            <h3>${escapeHtml(h.title)}</h3>
             <p>${escapeHtml(h.body)}</p>
             <div class="evidence">${(h.evidence || []).map((e) => `<span>依据：${escapeHtml(e)}</span>`).join('')}</div>
           </div>`
         )
         .join('')
-    : `<p class="muted">${escapeHtml(content.sections.causes.body || '尚未生成 AI 成因分析。')}</p>`
+    : `<p class="muted">${escapeHtml(content.sections.causes.body || '尚未补充分析。')}</p>`
 
   const aiNext = content.sections.teacher.aiNextSteps?.length
-    ? `<div class="ai-block"><div class="ai-title">✦ AI 建议的下一步（需教师核实）</div><ol style="margin:4px 0 0 18px;padding:0;">${content.sections.teacher.aiNextSteps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol></div>`
+    ? `<div class="ai-block"><div class="ai-title">AI 建议</div><ol style="margin:4px 0 0 18px;padding:0;">${content.sections.teacher.aiNextSteps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol></div>`
     : ''
 
   const teacherBody = escapeHtml(content.sections.teacher.body || '').replace(/\n/g, '<br/>')
@@ -133,7 +133,7 @@ export function buildReportPrintHTML(detail: ReportDetail): string {
       <div class="sub">${escapeHtml(classRoom.name)} · ${escapeHtml(exam.name)}${exam.examDate ? ` · ${escapeHtml(exam.examDate)}` : ''}</div>
     </div>
     <div class="meta">
-      <div><span class="badge ${report.status === 'confirmed' ? 'green' : 'gray'}">${statusText(detail)}</span> <span class="badge ${report.mode === 'ai' ? 'blue' : 'gray'}">${report.mode === 'ai' ? 'AI 辅助版' : '数据版'}</span></div>
+      <div><span class="badge ${report.status === 'confirmed' ? 'green' : 'gray'}">${statusText(detail)}</span> <span class="badge ${report.mode === 'ai' ? 'blue' : 'gray'}">${report.mode === 'ai' ? 'AI 版' : '数据版'}</span></div>
       <div>模板：${escapeHtml(detail.template.name)}</div>
       <div>生成时间：${escapeHtml(generatedAt)}</div>
     </div>
@@ -182,9 +182,8 @@ export function buildReportPrintHTML(detail: ReportDetail): string {
   </div>
 
   <div class="section">
-    <h2><span class="num">04</span>可能原因 <span class="badge orange">AI 推测，需教师核实</span></h2>
+    <h2><span class="num">04</span>可能原因</h2>
     ${hypothesesHtml}
-    <div class="evidence"><span>${escapeHtml(content.sections.causes.disclaimer || 'AI 内容仅为可验证假设，不构成诊断。')}</span></div>
   </div>
 
   <div class="section">
@@ -194,8 +193,8 @@ export function buildReportPrintHTML(detail: ReportDetail): string {
   </div>
 
   <div class="foot">
-    <span>本报告为教学辅助材料，不构成医学、心理或家庭背景判断；AI 内容为推测，需教师核实后使用。</span>
-    <span>${modelInfo.providerType === 'none' ? '本地数据版' : `模型：${escapeHtml(modelInfo.modelName)}${modelInfo.anonymized ? '（已匿名化）' : '（未匿名化）'}`}</span>
+    <span>${escapeHtml(classRoom.name)} · ${escapeHtml(exam.name)}</span>
+    <span>${modelInfo.providerType === 'none' ? '数据版' : `模型：${escapeHtml(modelInfo.modelName)}`}</span>
   </div>
 </body></html>`
 }
@@ -252,25 +251,25 @@ export function buildSeatingPrintHTML(input: {
   ${BASE_CSS}
   @page { size: A4 landscape; margin: 9mm 10mm; }
   body { font-size: 12px; line-height: 1.45; }
-  .head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #2f7a62; padding-bottom: 6px; margin-bottom: 8px; }
-  .head h1 { margin: 0; font-size: 21px; color: #1f3a31; }
-  .head .sub { color: #5d6d65; font-size: 11.5px; margin-top: 3px; }
-  .head .right { text-align: right; font-size: 11px; color: #5d6d65; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #3b82f6; padding-bottom: 6px; margin-bottom: 8px; }
+  .head h1 { margin: 0; font-size: 21px; color: #172335; }
+  .head .sub { color: #5e7088; font-size: 11.5px; margin-top: 3px; }
+  .head .right { text-align: right; font-size: 11px; color: #5e7088; }
   .layout { display: flex; gap: 10px; align-items: stretch; }
-  .snapshot-wrap { flex: 0 0 43%; border: 1px solid #dfe8dd; border-radius: 10px; overflow: hidden; background: #f8fbf7; display: flex; align-items: center; justify-content: center; min-height: 240px; }
+  .snapshot-wrap { flex: 0 0 43%; border: 1px solid #dbe6f5; border-radius: 10px; overflow: hidden; background: #f7faff; display: flex; align-items: center; justify-content: center; min-height: 240px; }
   .snapshot-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  .grid-wrap { flex: 1 1 auto; border: 1px solid #dfe8dd; border-radius: 10px; padding: 8px 9px; background: #fff; }
+  .grid-wrap { flex: 1 1 auto; border: 1px solid #dbe6f5; border-radius: 10px; padding: 8px 9px; background: #fff; }
   .grid-wrap.full { flex: 1 1 100%; }
-  .podium { text-align: center; background: #2f7a62; color: #ffffff; border-radius: 8px; padding: 5px 10px; font-weight: 700; letter-spacing: 4px; font-size: 12px; margin-bottom: 7px; }
+  .podium { text-align: center; background: #3b82f6; color: #ffffff; border-radius: 8px; padding: 5px 10px; font-weight: 700; letter-spacing: 4px; font-size: 12px; margin-bottom: 7px; }
   table.seats { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
-  table.seats th { font-size: 9.5px; color: #6d7c75; font-weight: 500; text-align: center; padding: 0; background: transparent; border: 0; }
+  table.seats th { font-size: 9.5px; color: #5e7088; font-weight: 500; text-align: center; padding: 0; background: transparent; border: 0; }
   table.seats th.row-label { width: 42px; text-align: right; padding-right: 2px; white-space: nowrap; }
-  table.seats td { border: 1px solid #d6e2d4; border-radius: 7px; height: ${plan.rows > 10 ? 30 : plan.rows > 8 ? 36 : 44}px; text-align: center; vertical-align: middle; padding: 2px 3px; word-break: break-all; font-size: ${cellFont}px; color: #22302b; background: #f7fbf6; font-weight: 600; }
-  table.seats td.empty { background: #ffffff; color: #9aa79f; font-weight: 400; }
-  table.seats td.disabled { background: repeating-linear-gradient(45deg, #f1f3f0, #f1f3f0 5px, #e6e9e4 5px, #e6e9e4 10px); color: #8b978f; font-weight: 400; }
+  table.seats td { border: 1px solid #dbe6f5; border-radius: 7px; height: ${plan.rows > 10 ? 30 : plan.rows > 8 ? 36 : 44}px; text-align: center; vertical-align: middle; padding: 2px 3px; word-break: break-all; font-size: ${cellFont}px; color: #172335; background: #f7faff; font-weight: 600; }
+  table.seats td.empty { background: #ffffff; color: #8494a8; font-weight: 400; }
+  table.seats td.disabled { background: repeating-linear-gradient(45deg, #eef2f7, #eef2f7 5px, #e3e9f1 5px, #e3e9f1 10px); color: #8494a8; font-weight: 400; }
   table.seats td.locked { border-color: #e0a87e; background: #fdf5ee; }
   table.seats td.aisle, table.seats th.aisle { width: 12px; border: 0; background: transparent; padding: 0; }
-  .foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; padding-top: 5px; border-top: 1px solid #e2ebe0; font-size: 10.5px; color: #6d7c75; }
+  .foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; padding-top: 5px; border-top: 1px solid #e3eaf3; font-size: 10.5px; color: #5e7088; }
 </style></head>
 <body>
   <div class="head">
@@ -295,7 +294,7 @@ export function buildSeatingPrintHTML(input: {
     </div>
   </div>
   <div class="foot">
-    <span>本座位表包含学生姓名，请妥善保管；仅用于教学安排，不按成绩或性别编排。</span>
+    <span>本座位表包含学生姓名，请妥善保管。</span>
     <span>${unassigned.length ? `未入座学生：${unassigned.map((s) => escapeHtml(s.name)).join('、')}` : '全部在读学生已入座'}</span>
   </div>
 </body></html>`

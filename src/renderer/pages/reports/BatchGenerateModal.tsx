@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { TEMPLATES } from '@shared/constants'
 import type { TemplateKey } from '@shared/types'
 import { newId } from '@shared/utils'
-import { IconAlert, IconCheck, IconInfo, IconSparkles } from '../../components/Icons'
+import { IconAlert, IconCheck, IconSparkles } from '../../components/Icons'
 import { useApp } from '../../state'
 
 type TaskStatus = 'waiting' | 'running' | 'done' | 'error' | 'skipped'
@@ -44,7 +44,8 @@ export function BatchGenerateModal({
   const cancelledRef = useRef(false)
   const activeRequestRef = useRef<string | null>(null)
 
-  const model = state.models.find((m) => m.id === modelId) ?? null
+  const model = state.models.find((m) => m.id === modelId) ?? defaultModel
+  const needsKey = model?.type === 'openai' && !model.hasApiKey
 
   const toggle = (id: string) => {
     if (running) return
@@ -125,8 +126,8 @@ export function BatchGenerateModal({
       toast('请至少选择一名学生', 'error')
       return
     }
-    if (mode === 'ai' && !model) {
-      toast('请先配置 AI 模型，或选择“数据版”生成', 'error')
+    if (mode === 'ai' && (!model || needsKey)) {
+      toast('请先填写豆包 API Key，或选择“数据版”生成', 'error')
       return
     }
     const initial: Task[] = students
@@ -219,7 +220,7 @@ export function BatchGenerateModal({
               onClick={() => setMode('data')}
               disabled={running}
             >
-              数据版（本地）
+              数据版
             </button>
             <button
               type="button"
@@ -227,15 +228,14 @@ export function BatchGenerateModal({
               onClick={() => setMode('ai')}
               disabled={running}
             >
-              AI 版（模型补充）
+              AI 版
             </button>
           </div>
         </div>
-        {mode === 'ai' && (
+        {mode === 'ai' && state.models.length > 1 && (
           <label className="field">
-            <span>模型服务</span>
+            <span>模型</span>
             <select value={modelId} onChange={(e) => setModelId(e.target.value)} disabled={running}>
-              {state.models.length === 0 && <option value="">尚未配置模型</option>}
               {state.models.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name} · {m.model}
@@ -246,35 +246,21 @@ export function BatchGenerateModal({
         )}
       </div>
 
-      {mode === 'ai' && state.models.length === 0 && (
-        <div className="notice warn">
+      {mode === 'ai' && needsKey && (
+        <div className="notice warn compact">
           <IconAlert size={16} />
-          <div>
-            <b>尚未配置 AI 模型</b>
-            <p>可以先使用“数据版”批量生成草稿；需要 AI 成因分析时再到设置中配置本地 Ollama 或 OpenAI 兼容服务。</p>
-            <button
-              className="btn btn-sm"
-              type="button"
-              onClick={() => {
-                close()
-                setSettingsTab('models')
-                setPage('settings')
-              }}
-            >
-              去设置模型
-            </button>
-          </div>
-        </div>
-      )}
-
-      {mode === 'ai' && model && (
-        <div className="notice info compact">
-          <IconInfo size={15} />
-          <span>
-            将逐份串行请求模型（{model.type === 'ollama' ? '本地 Ollama' : 'OpenAI 兼容'} · {model.model}），
-            {model.anonymize ? '默认匿名化：姓名、学号、班级与学校名会替换为代号。' : '该模型已关闭匿名化（设置中二次确认过）。'}
-            失败不影响已完成报告，可重试失败项。
-          </span>
+          <span>填写豆包 API Key 后即可使用 AI 版。</span>
+          <button
+            className="btn btn-sm btn-primary"
+            type="button"
+            onClick={() => {
+              close()
+              setSettingsTab('models')
+              setPage('settings')
+            }}
+          >
+            去填写
+          </button>
         </div>
       )}
 
@@ -330,7 +316,6 @@ export function BatchGenerateModal({
                     : `正在生成 ${processed} / ${tasks.length}`
                   : `生成完成：成功 ${doneCount} · 失败 ${errorCount}${skippedCount ? ` · 跳过 ${skippedCount}` : ''}`}
               </b>
-              <span className="muted small">已确认的报告不会被覆盖</span>
             </div>
             <div className="progress-bar">
               <span style={{ width: `${tasks.length ? (processed / tasks.length) * 100 : 0}%` }} />
@@ -388,7 +373,7 @@ export function BatchGenerateModal({
             className="btn btn-primary"
             type="button"
             onClick={start}
-            disabled={running || selected.size === 0 || (mode === 'ai' && !model)}
+            disabled={running || selected.size === 0 || (mode === 'ai' && (!model || needsKey))}
           >
             <IconSparkles size={16} />
             <span>

@@ -16,7 +16,7 @@ const TABS: { key: GradesTab; label: string }[] = [
 
 export function GradesPage() {
   const app = useApp()
-  const { state, currentClass, currentExam, currentExamId, setCurrentExamId, gradesTab, setGradesTab, showModal, setPage } = app
+  const { state, currentClass, currentExam, currentExamId, setCurrentExamId, gradesTab, setGradesTab, showModal } = app
 
   if (!currentClass) {
     return (
@@ -26,7 +26,7 @@ export function GradesPage() {
             <IconCalendar size={22} />
           </span>
           <h3>先创建班级</h3>
-          <p>成绩、考试与学生都属于某个班级。创建班级后即可开始导入成绩。</p>
+          <p>创建班级后即可导入成绩。</p>
           <button className="btn btn-primary" type="button" onClick={() => openClassManager(showModal)}>
             创建班级
           </button>
@@ -46,7 +46,6 @@ export function GradesPage() {
   const openNewExam = () => {
     showModal({
       title: '新建考试',
-      subtitle: '配置考试名称、日期、科目与各科满分。',
       size: 'lg',
       body: (close) => <ExamFormModal close={close} />
     })
@@ -56,7 +55,6 @@ export function GradesPage() {
     if (!currentExam) return
     showModal({
       title: `考试设置 · ${currentExam.name}`,
-      subtitle: '修改考试信息、科目与满分；已有成绩超过新满分时会被阻止并提示。',
       size: 'lg',
       body: (close) => <ExamFormModal exam={currentExam} close={close} />
     })
@@ -67,8 +65,7 @@ export function GradesPage() {
       <div className="page-head">
         <div>
           <div className="eyebrow">成绩中心 · {currentClass.name}</div>
-          <h2>把成绩表，变成可分析的数据</h2>
-          <p>导入成绩、查看学科统计、单格修正或管理学生名单；所有写入都在本地事务中完成。</p>
+          <h2>成绩中心</h2>
         </div>
         <div className="page-actions">
           {scoreCount > 0 ? (
@@ -127,12 +124,6 @@ export function GradesPage() {
       {gradesTab === 'import' && <ImportWizard />}
       {gradesTab === 'students' && <StudentsTab />}
       {gradesTab === 'batches' && <BatchesTab />}
-      {gradesTab === 'import' && !currentExam && (
-        <div className="hint-line">
-          还没有考试？<button className="link-btn" type="button" onClick={openNewExam}>创建第一场考试</button> 或返回
-          <button className="link-btn" type="button" onClick={() => setPage('home')}>工作台首页</button>。
-        </div>
-      )}
     </div>
   )
 }

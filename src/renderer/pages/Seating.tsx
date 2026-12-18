@@ -574,7 +574,6 @@ export function SeatingPage() {
         <div>
           <div className="eyebrow">3D 座位编排 · {currentClass.name}</div>
           <h2>把教室，排成看得见的样子</h2>
-          <p>拖拽入座、交换、锁定与随机填充；3D 与 2D 实时同步。座位只显示姓名，不按成绩或性别着色。</p>
         </div>
         <div className="page-actions">
           <button className="btn btn-sm" type="button" onClick={openNewPlanModal}>
@@ -631,7 +630,7 @@ export function SeatingPage() {
             <IconCube size={22} />
           </span>
           <h3>{plans.length === 0 ? '还没有座位方案' : '正在读取座位方案…'}</h3>
-          <p>创建一个座位方案后，即可在 3D 教室中编排座位并导出 PNG / PDF。</p>
+          <p>创建方案后即可编排座位。</p>
           {plans.length === 0 && (
             <button className="btn btn-primary" type="button" onClick={openNewPlanModal}>
               <IconPlus size={16} />
@@ -949,11 +948,6 @@ export function SeatingPage() {
                     ) : (
                       <p className="muted small">{selectedSeat.isDisabled ? '该座位已设为不可用，不能安排学生。' : '该座位当前没有学生。'}</p>
                     )}
-                    {selectedSeatStudent && (
-                      <div className="evidence-chips" style={{ marginTop: 6 }}>
-                        <span className="evidence-chip">成绩与排名不显示</span>
-                      </div>
-                    )}
                     <div className="seat-actions">
                       {!selectedSeat.isDisabled && (
                         <button
@@ -1001,9 +995,7 @@ export function SeatingPage() {
                   </div>
                 ) : (
                   <p className="muted small">
-                    {selectedStudent
-                      ? `已选中学生 ${selectedStudent.name}：点击任意空位入座，或点击已入座座位进行交换。`
-                      : '点击 3D / 2D 中的座位查看详情；或先选择左侧学生再点击座位。'}
+                    {selectedStudent ? `已选中 ${selectedStudent.name}，点击座位入座或交换。` : '点击座位查看详情。'}
                   </p>
                 )}
               </div>
@@ -1011,11 +1003,8 @@ export function SeatingPage() {
               <div className="detail-card">
                 <h4>操作提示</h4>
                 <ul className="tips-list">
-                  <li>从左侧名单拖学生到座位，或先选学生再点座位。</li>
-                  <li>拖动已入座学生到另一座位即交换；也可点击两个座位交换。</li>
-                  <li>锁定座位后，随机填充与交换都会保护它。</li>
-                  <li>随机填充只安排未入座学生到未锁定空位；不按成绩排座。</li>
-                  <li>WebGL2 不可用时自动切换到 2D 平面，仍可编排与导出 2D 座位表。</li>
+                  <li>拖拽或点击两个座位即可交换。</li>
+                  <li>锁定座位后不会被交换或随机填充。</li>
                 </ul>
               </div>
             </aside>
@@ -1209,13 +1198,11 @@ function LayoutForm({
           <input type="number" min={1} max={15} value={cols} onChange={(e) => setCols(e.target.value)} />
         </label>
       </div>
-      <p className="hint-line">
-        共 {rNum * cNum} 个座位（上限 100）· 排号从讲台向后数，列号从教室左侧向右数；讲台方向固定为前方。
-      </p>
+      <p className="hint-line">共 {rNum * cNum} 个座位（上限 100）</p>
 
       <div className="layout-section">
         <h4>过道位置</h4>
-        <p className="muted small">选择在某一列之后留出过道（例如选择第 4 列表示第 4 列与第 5 列之间）。</p>
+        
         <div className="aisle-options">
           {Array.from({ length: Math.max(0, cNum - 1) }, (_, i) => i + 1).map((c) => (
             <label key={c} className={`check-chip ${aisles.includes(c) ? 'checked' : ''}`}>
@@ -1223,13 +1210,12 @@ function LayoutForm({
               <span>第 {c} 列后</span>
             </label>
           ))}
-          {cNum <= 1 && <span className="muted small">只有 1 列时没有过道位置</span>}
         </div>
       </div>
 
       <div className="layout-section">
         <h4>不可用座位</h4>
-        <p className="muted small">点击下方座位切换“不可用”；设为不可用时，座位上的学生会回到未入座。</p>
+        
         <div className="layout-seat-grid" style={{ gridTemplateColumns: `repeat(${cNum}, minmax(0, 1fr))` }}>
           {Array.from({ length: rNum }, (_, ri) => ri + 1).flatMap((r) =>
             Array.from({ length: cNum }, (_, ci) => ci + 1).map((c) => {

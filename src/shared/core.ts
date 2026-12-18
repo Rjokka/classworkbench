@@ -3,6 +3,8 @@ import {
   DEFAULT_RULES,
   DEFAULT_RULES_MARKDOWN,
   DEFAULT_SUBJECTS,
+  DOUBAO_DEFAULT_MODEL,
+  DOUBAO_DEFAULT_MODEL_ID,
   SCHEMA_VERSION,
   TEMPLATES,
   WORKING_RELEASE_REPO,
@@ -70,6 +72,29 @@ export interface UndoSnapshot {
   createdStudentIds: string[]
 }
 
+function makeDefaultDoubaoModel(ts: string): ModelConfig {
+  return {
+    ...DOUBAO_DEFAULT_MODEL,
+    hasApiKey: false,
+    createdAt: ts,
+    updatedAt: ts
+  }
+}
+
+function ensureDefaultModel(state: WorkbenchState, ts: string): void {
+  if (state.models.length === 0) {
+    state.models.push(makeDefaultDoubaoModel(ts))
+    return
+  }
+  if (state.models.some((m) => m.isDefault)) return
+  const existing = state.models.find((m) => m.id === DOUBAO_DEFAULT_MODEL_ID)
+  if (existing) {
+    existing.isDefault = true
+    return
+  }
+  state.models.unshift(makeDefaultDoubaoModel(ts))
+}
+
 export function createInitialState(): WorkbenchState {
   const ts = nowIso()
   return {
@@ -98,7 +123,7 @@ export function createInitialState(): WorkbenchState {
     seatingPlans: [],
     seats: [],
     reports: [],
-    models: [],
+    models: [makeDefaultDoubaoModel(ts)],
     rules: { ...DEFAULT_RULES, forbiddenPhrases: [...DEFAULT_RULES.forbiddenPhrases] },
     rulesMarkdown: DEFAULT_RULES_MARKDOWN,
     defaultTemplateKey: 'subject_teacher'
@@ -134,6 +159,7 @@ export function normalizeState(raw: Partial<WorkbenchState> | null | undefined):
   }
   state.config.schemaVersion = SCHEMA_VERSION
   state.config.releaseRepo = state.config.releaseRepo || WORKING_RELEASE_REPO
+  ensureDefaultModel(state, base.models[0]?.createdAt ?? nowIso())
   return state
 }
 
@@ -1152,7 +1178,7 @@ export class WorkbenchCore {
       config = existing
     } else {
       config = {
-        id: newId('model'),
+        id: input.id === DOUBAO_DEFAULT_MODEL_ID ? DOUBAO_DEFAULT_MODEL_ID : newId('model'),
         name,
         type: input.type,
         baseUrl,
@@ -1176,9 +1202,12 @@ export class WorkbenchCore {
     const model = this.state.models.find((m) => m.id === id)
     if (!model) return
     this.state.models = this.state.models.filter((m) => m.id !== id)
+    if (this.state.models.length === 0) {
+      this.state.models.push(makeDefaultDoubaoModel(nowIso()))
+      return
+    }
     if (model.isDefault) {
-      const next = this.state.models[0]
-      if (next) this.setDefaultModel(next.id)
+      this.setDefaultModel(this.state.models[0].id)
     }
   }
 
@@ -1354,7 +1383,7 @@ export class WorkbenchCore {
     if (this.state.classes.length > 0) {
       throw new Error('当前工作台已有班级数据，示例数据仅可在空工作台载入')
     }
-    this.state = buildSampleState()
+    this.state = normalizeState(buildSampleState())
     return { classId: 'cls_sample', examId: 'exam_3' }
   }
 

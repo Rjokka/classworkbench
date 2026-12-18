@@ -73,6 +73,9 @@ function bootstrap(): boolean {
     database.open()
     const state = database.loadState()
     core = new WorkbenchCore(state)
+    for (const m of core.getState().models) {
+      m.hasApiKey = !!keyStore.getApiKey(m.id)
+    }
     exportService = new ExportService(core, paths, logger, () => mainWindow)
     logger.info('startup', `应用启动完成，平台 ${process.platform}，数据表已加载`)
     return true
@@ -149,7 +152,7 @@ async function handleGenerateAI(
   }
   const apiKey = keyStore.getApiKey(modelId)
   if (model.type === 'openai' && !apiKey) {
-    throw new Error('该云端模型尚未配置 API Key，请到“设置 → 模型服务”中填写。')
+    throw new Error('请先在“设置 → AI 助手”填写豆包 API Key。')
   }
   const plan = core.prepareAIRequest(reportId, modelId, anonymize, sectionKey)
   const controller = new AbortController()

@@ -24,19 +24,14 @@ function Base({ size = 18, children, ...rest }: IconProps & { children: ReactNod
 export const IconLogo = ({ size = 26, ...p }: IconProps) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" {...p}>
     <path
-      d="M12 20V11.5c0-4.2 2.9-7.2 8-7.8-.5 5.3-3 8.3-6.6 8.9"
+      d="M4 6.5c2.7-.9 5.4-.7 8 1 2.6-1.7 5.3-1.9 8-1v11c-2.7-.9-5.4-.7-8 1-2.6-1.7-5.3-1.9-8-1v-11Z"
       stroke="currentColor"
       strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
     />
-    <path
-      d="M12 15.2c-.5-3.6-3-6-7.2-6.6.6 4.2 3 6.6 6.6 7.1"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
+    <path d="M12 7.5v11" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M7 10.5h2.5M14.5 10.5H17M7 13.5h2.5M14.5 13.5H17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 )
 
@@ -156,8 +151,16 @@ export const IconDownload = (p: IconProps) => (
 )
 export const IconSparkles = (p: IconProps) => (
   <Base {...p}>
-    <path d="M12 3.5 13.7 9l5.3 1.8-5.3 1.8L12 18l-1.7-5.4L5 10.8 10.3 9 12 3.5Z" />
-    <path d="M19 16.5v4M17 18.5h4" />
+    <path d="M4.5 6.5h15v9.5h-9l-4 3v-3h-2V6.5Z" />
+    <path d="M8.5 10h7M8.5 13h4.5" />
+  </Base>
+)
+export const IconPalette = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 3.8a8.2 8.2 0 1 0 0 16.4c1.4 0 2.3-.9 2.3-2.1 0-.8-.3-1.3-.3-1.9 0-.9.7-1.6 1.7-1.6h1.9c1.6 0 2.7-1.1 2.7-2.7C20.3 7.3 16.6 3.8 12 3.8Z" />
+    <circle cx="8.2" cy="10" r=".9" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="7.7" r=".9" fill="currentColor" stroke="none" />
+    <circle cx="15.8" cy="10" r=".9" fill="currentColor" stroke="none" />
   </Base>
 )
 export const IconInfo = (p: IconProps) => (

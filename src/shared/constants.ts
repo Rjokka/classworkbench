@@ -1,8 +1,32 @@
 import type { RulesConfig, SeatingLayout, TemplateSnapshot } from './types'
 
 export const APP_NAME = 'ClassWorkbench'
-export const APP_VERSION = '0.4.0'
+export const APP_VERSION = '0.5.0'
 export const SCHEMA_VERSION = 1
+
+/**
+ * 默认 AI 模型：豆包（火山方舟 OpenAI 兼容接口）。
+ * 免费额度仍需教师自己的 API Key；仓库与前端均不内置任何密钥。
+ */
+export const DOUBAO_DEFAULT_MODEL_ID = 'model_doubao_default'
+export const DOUBAO_DEFAULT_MODEL = {
+  id: DOUBAO_DEFAULT_MODEL_ID,
+  name: '豆包',
+  type: 'openai' as const,
+  baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+  model: 'doubao-seed-2-1-turbo-260628',
+  contextLimit: 32768,
+  anonymize: true,
+  isDefault: true
+}
+export const DOUBAO_MODEL_OPTIONS = [
+  { label: '豆包 Seed 2.1 Turbo（免费额度推荐）', value: 'doubao-seed-2-1-turbo-260628' },
+  { label: '豆包 Seed 2.2 Turbo（最新）', value: 'doubao-seed-2-2-turbo-261215' },
+  { label: '豆包 Seed 2.1 Lite（轻量）', value: 'doubao-seed-2-1-lite-260915' },
+  { label: '豆包 Seed 2.1 Pro（更强）', value: 'doubao-seed-2-1-pro-260915' }
+]
+export const ARK_CONSOLE_URL = 'https://console.volcengine.com/ark/region:cn-beijing/apiKey'
+export const ARK_API_KEY_HELP = 'https://www.volcengine.com/docs/82379/1541594'
 /** 工作仓库地址：正式仓库名 / 所属账号 / 可见性仍为 TBD，公开前需用户确认。 */
 export const WORKING_RELEASE_REPO = 'Rjokka/classworkbench'
 export const TBD_RELEASE_URL = 'https://github.com/Rjokka/classworkbench/releases'
@@ -121,7 +145,7 @@ export const STATUS_LABELS: Record<string, string> = {
 }
 
 export const MODEL_ERROR_MESSAGES: Record<string, string> = {
-  unauthorized: 'API Key 无效或没有访问权限（401 / 403）。请到设置中检查密钥与服务地址。',
+  unauthorized: 'API Key 无效或没有访问权限（401 / 403）。请到“设置 → AI 助手”更新豆包 API Key。',
   not_found: '接口地址或模型不存在（404）。请检查 Base URL 与模型名称。',
   rate_limit: '请求过于频繁或额度不足（429）。请稍后重试，或检查服务商配额。',
   timeout: '请求超时。请检查网络或本地模型服务状态后重试。',

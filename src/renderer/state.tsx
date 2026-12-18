@@ -13,7 +13,7 @@ import { getApi } from './electronApi'
 
 export type PageKey = 'home' | 'grades' | 'reports' | 'seating' | 'settings'
 export type GradesTab = 'sheet' | 'import' | 'students' | 'batches'
-export type SettingsTab = 'models' | 'rules' | 'security' | 'about'
+export type SettingsTab = 'models' | 'appearance' | 'rules' | 'security' | 'about'
 
 export interface ModalOptions {
   title: string
