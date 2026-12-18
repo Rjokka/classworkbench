@@ -46,7 +46,7 @@ git push origin vX.Y.Z
 
 - `.github/workflows/ci.yml`：`push` / `pull_request` 到 `main`，`windows-latest`，`contents: read`，执行 `pnpm install --frozen-lockfile --ignore-scripts`、类型检查、Lint、测试、构建。
 - `.github/workflows/package.yml`：`push` 到 `main` 或手动触发，分别构建 Windows NSIS 安装包（`windows-latest`）与 Android debug APK（`ubuntu-latest`），上传 `windows-installer` 与 `android-debug-apk` 产物，供验证与发布下载。
-- `.github/workflows/release.yml`：`v*.*.*` tag 触发，构建 Windows NSIS 与 Android debug APK，生成 `SHA256SUMS.txt`，创建 **draft Release** 并上传：
+- `.github/workflows/release.yml`：`v*.*.*` tag 触发，构建 Windows NSIS 与 Android debug APK，生成 `SHA256SUMS.txt`，创建 GitHub Release 并上传：
   - `ClassWorkbench-Setup-X.Y.Z.exe`
   - `ClassWorkbench-X.Y.Z-android-debug.apk`
   - `SHA256SUMS.txt`

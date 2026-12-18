@@ -151,12 +151,11 @@ jobs:
           sha256sum ClassWorkbench-Setup-*.exe ClassWorkbench-*-android-debug.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Create draft GitHub Release
+      - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag="${GITHUB_REF_NAME}"
           gh release create "$tag" dist-release/* \
-            --draft \
             --title "ClassWorkbench $tag" \
-            --notes "Windows NSIS 安装包（assisted，可选择安装目录与盘符，未签名，首次运行可能触发 SmartScreen 提示）与 Android debug APK（可直接安装，未知来源安装需在系统设置中允许）。安装说明见 docs/install.md。"
+            --notes-file docs/release-notes.md
