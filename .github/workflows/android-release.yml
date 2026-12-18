@@ -1,0 +1,98 @@
+name: android-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing GitHub Release tag to update
+        required: true
+        default: v0.6.0
+  push:
+    paths:
+      - .github/workflows/android-release.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  rebuild-and-upload-apk:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag || 'v0.6.0' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build web assets and sync Capacitor Android
+        run: |
+          pnpm build:web
+          pnpm exec cap sync android
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Ensure Android SDK 35
+        run: |
+          ANDROID_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$ANDROID_SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_SDK/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort | tail -1)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under $ANDROID_SDK" >&2
+            exit 1
+          fi
+          echo "ANDROID_HOME=$ANDROID_SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK" >> "$GITHUB_ENV"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          for attempt in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon --stacktrace && break
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Gradle build failed (attempt $attempt), retrying..."
+            sleep 25
+          done
+
+      - name: Prepare APK
+        run: |
+          mkdir -p release sums
+          VERSION=$(node -p "require('./package.json').version")
+          APK_FILE="ClassWorkbench-${VERSION}-android-debug.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "release/${APK_FILE}"
+          echo "APK_FILE=$APK_FILE" >> "$GITHUB_ENV"
+          ls -lh "release/${APK_FILE}"
+          sha256sum "release/${APK_FILE}"
+
+      - name: Upload APK to existing Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "$RELEASE_TAG" -p SHA256SUMS.txt -D sums --clobber
+          APK_SHA=$(sha256sum "release/$APK_FILE" | awk '{print $1}')
+          grep -v "  $APK_FILE$" sums/SHA256SUMS.txt > release/SHA256SUMS.txt || true
+          echo "$APK_SHA  $APK_FILE" >> release/SHA256SUMS.txt
+          cat release/SHA256SUMS.txt
+          gh release upload "$RELEASE_TAG" "release/$APK_FILE" release/SHA256SUMS.txt --clobber
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[] | {name, size, state, digest}'
