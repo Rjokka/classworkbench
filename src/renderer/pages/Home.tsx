@@ -136,7 +136,7 @@ export function HomePage() {
             </button>
             <button className="btn btn-lg" type="button" onClick={goSeating}>
               <IconSeat size={17} />
-              <span>3D 座位</span>
+              <span>座位编排</span>
             </button>
           </div>
         </div>
@@ -214,14 +214,14 @@ export function HomePage() {
             </span>
             <span className="journey-num">03</span>
           </div>
-          <h3>3D 座位编排</h3>
-          <p>拖拽入座、交换、锁定，导出高清图片与 PDF。</p>
+          <h3>座位编排</h3>
+          <p>点击选中交换、一键随机分配，导出图片与 PDF。</p>
           <div className="journey-card-foot">
             <span className={`status-dot ${seatedCount === activeStudents.length && activeStudents.length > 0 ? 'ok' : ''}`}>
               {activeStudents.length ? `${seatedCount} / ${activeStudents.length} 已入座` : '尚无学生'}
             </span>
             <button className="btn btn-sm" type="button" onClick={goSeating}>
-              打开 3D 教室 <IconArrow size={14} />
+              打开座位编排 <IconArrow size={14} />
             </button>
           </div>
         </article>

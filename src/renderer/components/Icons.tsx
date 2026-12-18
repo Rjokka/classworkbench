@@ -21,20 +21,6 @@ function Base({ size = 18, children, ...rest }: IconProps & { children: ReactNod
   )
 }
 
-export const IconLogo = ({ size = 26, ...p }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" {...p}>
-    <path
-      d="M4 6.5c2.7-.9 5.4-.7 8 1 2.6-1.7 5.3-1.9 8-1v11c-2.7-.9-5.4-.7-8 1-2.6-1.7-5.3-1.9-8-1v-11Z"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path d="M12 7.5v11" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    <path d="M7 10.5h2.5M14.5 10.5H17M7 13.5h2.5M14.5 13.5H17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-  </svg>
-)
-
 export const IconHome = (p: IconProps) => (
   <Base {...p}>
     <path d="M3.5 10.5 12 3.8l8.5 6.7" />
@@ -287,6 +273,37 @@ export const IconLockMini = (p: IconProps) => (
     <path d="M9 10.5V8a3 3 0 0 1 6 0v2.5" />
   </Base>
 )
+export const IconCamera = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4 8.5h3l1.2-2h7.6L17 8.5h3v10H4z" />
+    <circle cx="12" cy="13.2" r="3.2" />
+  </Base>
+)
+
+export const IconImage = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+    <circle cx="8.5" cy="10" r="1.5" />
+    <path d="m5 17 4.5-4 3.5 3 2.5-2 3.5 3" />
+  </Base>
+)
+
+export const IconTalk = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4 10.5v3l3.2.4L12 18V6L7.2 10.1 4 10.5Z" />
+    <path d="M15.5 9.2a4.2 4.2 0 0 1 0 5.6" />
+    <path d="M18 6.8a7.6 7.6 0 0 1 0 10.4" />
+  </Base>
+)
+
+export const IconHelp = (p: IconProps) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M9.6 9.4a2.5 2.5 0 1 1 3.9 2.1c-.9.6-1.5 1-1.5 2" />
+    <path d="M12 16.8h.01" />
+  </Base>
+)
+
 export const IconLeaf = (p: IconProps) => (
   <Base {...p}>
     <path d="M19.5 4.5c-8 0-13 3.6-13 9.2 0 1.8.6 3.3 1.6 4.5 2.9-4.6 6.2-7.4 9.7-9.1-3.2 2.2-6 5.1-8.4 9.2 1.3.8 2.8 1.2 4.4 1.2 5.1 0 8.7-4.6 8.7-11.2 0-1.4-.1-2.7-.3-3.8Z" />

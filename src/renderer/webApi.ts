@@ -125,7 +125,7 @@ export function createWebApi(): WorkbenchApi {
     }
     const apiKey = apiKeys.get(model.id)
     if (model.type === 'openai' && !apiKey) {
-      throw new Error('请先在“设置 → AI 助手”填写智谱 GLM API Key。')
+      throw new Error('请先在“设置 → AI 助手”填写智谱 GLM 密钥。')
     }
     const plan = core.prepareAIRequest(input.reportId, input.modelId, input.anonymize, sectionKey)
     const controller = new AbortController()

@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createTimeline, type Timeline } from 'animejs'
 import { DEFAULT_ACCENT, THEME_PRESETS, getSavedAccent, saveAccentColor } from '../theme'
+import { EASE_OUT, prefersReducedMotion } from '../animations/motion'
 import { IconPalette } from './Icons'
 
 export function ThemeSwatches({ compact = false }: { compact?: boolean }) {
@@ -48,6 +50,8 @@ export function ThemeSwatches({ compact = false }: { compact?: boolean }) {
 export function ThemePicker() {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement | null>(null)
+  const popoverRef = useRef<HTMLDivElement | null>(null)
+  const tlRef = useRef<Timeline | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -65,6 +69,21 @@ export function ThemePicker() {
     }
   }, [open])
 
+  useLayoutEffect(() => {
+    if (!open) return
+    const popover = popoverRef.current
+    if (!popover || prefersReducedMotion()) return
+    tlRef.current?.cancel()
+    popover.style.opacity = '0'
+    popover.style.transform = 'translate3d(0, -6px, 0) scale(0.97)'
+    const tl = createTimeline({ autoplay: false, defaults: { ease: EASE_OUT } })
+    tl.add(popover, { opacity: [0, 1], y: [-6, 0], scale: [0.97, 1], duration: 200 }, 0).play()
+    tlRef.current = tl
+    return () => {
+      tl.cancel()
+    }
+  }, [open])
+
   return (
     <div className="theme-picker" ref={ref}>
       <button
@@ -78,7 +97,7 @@ export function ThemePicker() {
         <IconPalette size={17} />
       </button>
       {open && (
-        <div className="theme-popover">
+        <div className="theme-popover" ref={popoverRef}>
           <div className="theme-popover-title">主题色</div>
           <ThemeSwatches compact />
         </div>

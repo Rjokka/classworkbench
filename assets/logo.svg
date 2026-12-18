@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 84" role="img" aria-labelledby="cw-lockup-title">
+  <title id="cw-lockup-title">ClassWorkbench · 教师工作台</title>
+  <defs>
+    <linearGradient id="cw-logo-blue" x1="8" y1="14" x2="56" y2="72" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4F97FF" />
+      <stop offset="1" stop-color="#2F6FE4" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 10)">
+    <rect width="64" height="64" rx="18" fill="url(#cw-logo-blue)" />
+    <rect x="1" y="1" width="62" height="62" rx="17" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.2" />
+    <path d="M13.5 22.8c5.6-1.8 11.4-1.2 17.3 1.9v21.6c-5.9-3.1-11.7-3.7-17.3-1.9V22.8Z" fill="#ffffff" />
+    <path d="M50.5 22.8c-5.6-1.8-11.4-1.2-17.3 1.9v21.6c5.9-3.1 11.7-3.7 17.3-1.9V22.8Z" fill="#ffffff" />
+    <g fill="none" stroke="#3B82F6" stroke-width="1.8" stroke-linecap="round">
+      <path d="M18.2 29.2h8.4" />
+      <path d="M18.2 33.8h8.4" />
+      <path d="M18.2 38.4h5.6" />
+      <path d="M37.4 29.2h8.4" />
+      <path d="M37.4 33.8h8.4" />
+      <path d="M40.2 38.4h5.6" />
+    </g>
+  </g>
+  <text x="82" y="42" fill="#172335" font-family="'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="28" font-weight="800" letter-spacing="-0.5">ClassWorkbench</text>
+  <text x="83" y="66" fill="#5E7088" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',sans-serif" font-size="14" font-weight="600" letter-spacing="3.4">教师工作台</text>
+</svg>

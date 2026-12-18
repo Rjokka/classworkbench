@@ -1,6 +1,7 @@
 import { openClassManager } from '../components/ClassManager'
 import { IconCalendar, IconCheck, IconPlus, IconSettings } from '../components/Icons'
 import { useApp, type GradesTab } from '../state'
+import { useSlidingHighlight } from '../animations/useSlidingHighlight'
 import { BatchesTab } from './grades/BatchesTab'
 import { ExamFormModal } from './grades/ExamFormModal'
 import { GradeSheetTab } from './grades/GradeSheet'
@@ -17,6 +18,10 @@ const TABS: { key: GradesTab; label: string }[] = [
 export function GradesPage() {
   const app = useApp()
   const { state, currentClass, currentExam, currentExamId, setCurrentExamId, gradesTab, setGradesTab, showModal } = app
+  const tabHighlight = useSlidingHighlight<HTMLDivElement>(
+    { itemSelector: '.tab-btn', activeSelector: '.tab-btn.active' },
+    [gradesTab, currentClass?.id]
+  )
 
   if (!currentClass) {
     return (
@@ -104,7 +109,16 @@ export function GradesPage() {
         </div>
       </div>
 
-      <div className="tab-bar">
+      <div
+        className="tab-bar"
+        ref={tabHighlight.containerRef}
+        onPointerMove={tabHighlight.onPointerMove}
+        onPointerLeave={tabHighlight.onPointerLeave}
+        onPointerCancel={tabHighlight.onPointerCancel}
+        onFocus={tabHighlight.onFocus}
+        onBlur={tabHighlight.onBlur}
+      >
+        <span ref={tabHighlight.gliderRef} className="tab-glider" aria-hidden="true" />
         {TABS.map((t) => (
           <button
             key={t.key}

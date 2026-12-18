@@ -151,6 +151,22 @@ export function moveOrSwapSeats(seats: Seat[], srcSeatId: string, dstSeatId: str
   })
 }
 
+/** 交换两名学生的座位；其中一方未入座时，等价于把座位让给对方。 */
+export function swapStudentsSeats(seats: Seat[], studentA: string, studentB: string): Seat[] {
+  if (!studentA || !studentB || studentA === studentB) return seats
+  const seatA = seats.find((s) => s.studentId === studentA)
+  const seatB = seats.find((s) => s.studentId === studentB)
+  if (!seatA && !seatB) return seats
+  if (seatA?.isLocked || seatB?.isLocked) throw new Error('已锁定的座位不能交换，请先解锁')
+  if ((seatA && seatA.isDisabled) || (seatB && seatB.isDisabled)) throw new Error('不可用座位不能参与交换')
+  const ts = nowIso()
+  return seats.map((s) => {
+    if (seatA && s.id === seatA.id) return { ...s, studentId: studentB, updatedAt: ts }
+    if (seatB && s.id === seatB.id) return { ...s, studentId: studentA, updatedAt: ts }
+    return s
+  })
+}
+
 export function assignStudentToSeat(seats: Seat[], studentId: string, targetSeatId: string): Seat[] {
   const target = seats.find((s) => s.id === targetSeatId)
   if (!target) throw new Error('座位不存在')
@@ -160,11 +176,173 @@ export function assignStudentToSeat(seats: Seat[], studentId: string, targetSeat
     if (current.id === targetSeatId) return seats
     return moveOrSwapSeats(seats, current.id, targetSeatId)
   }
+  if (target.studentId) {
+    // 目标座位已有学生时直接交换，避免覆盖导致学生丢失
+    return swapStudentsSeats(seats, studentId, target.studentId)
+  }
   if (target.isLocked) throw new Error('该座位已锁定，请先解锁')
   const ts = nowIso()
   return seats.map((s) => {
     if (s.id === targetSeatId) return { ...s, studentId, updatedAt: ts }
     return s
+  })
+}
+
+function shuffle<T>(list: T[], rng: () => number): T[] {
+  const arr = list.slice()
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    ;[arr[i], arr[j]] = [arr[j], arr[i]]
+  }
+  return arr
+}
+
+function seatDistance(a: Seat, b: Seat, aisles: number[]): number {
+  const colPos = (col: number) => col + 0.55 * aisles.filter((x) => x < col).length
+  return Math.hypot(a.rowNo - b.rowNo, colPos(a.colNo) - colPos(b.colNo))
+}
+
+export interface RandomAssignOptions {
+  rng?: () => number
+  aisles?: number[]
+}
+
+function pickTalkativeSeats(
+  available: Seat[],
+  count: number,
+  fixed: Seat[],
+  aisles: number[],
+  rng: () => number
+): Seat[] {
+  if (count <= 0 || available.length === 0) return []
+  const target = Math.min(count, available.length)
+  const minDistTo = (seat: Seat, chosen: Seat[]) => {
+    if (chosen.length === 0) return Number.POSITIVE_INFINITY
+    return Math.min(...chosen.map((c) => seatDistance(seat, c, aisles)))
+  }
+  const scoreChosen = (chosen: Seat[]) => {
+    let min = Number.POSITIVE_INFINITY
+    let sum = 0
+    for (let i = 0; i < chosen.length; i++) {
+      for (let j = i + 1; j < chosen.length; j++) {
+        const d = seatDistance(chosen[i], chosen[j], aisles)
+        if (d < min) min = d
+        sum += d
+      }
+    }
+    return { min: chosen.length < 2 ? 0 : min, sum }
+  }
+
+  // 两名爱讲话学生：直接找距离最远的一对座位（含已锁定座位约束）。
+  if (target === 2) {
+    let best: Seat[] = []
+    let bestMin = -1
+    let bestSum = -1
+    const shuffled = shuffle(available, rng)
+    for (let i = 0; i < shuffled.length; i++) {
+      for (let j = i + 1; j < shuffled.length; j++) {
+        const chosen = [...fixed, shuffled[i], shuffled[j]]
+        const score = scoreChosen(chosen)
+        if (score.min > bestMin || (score.min === bestMin && score.sum > bestSum)) {
+          bestMin = score.min
+          bestSum = score.sum
+          best = [shuffled[i], shuffled[j]]
+        }
+      }
+    }
+    return best
+  }
+
+  // 三名及以上：多次随机起点贪心，保留最小间距最大的方案。
+  let best: Seat[] = []
+  let bestScore = { min: -1, sum: -1 }
+  const attempts = Math.min(Math.max(12, available.length), 40)
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const chosen = [...fixed]
+    const remaining = shuffle(available, rng)
+    if (remaining.length === 0) break
+    const first = remaining.splice(attempt % remaining.length, 1)[0]
+    chosen.push(first)
+    while (chosen.length < fixed.length + target && remaining.length > 0) {
+      let bestIdx = 0
+      let bestDist = -1
+      for (let i = 0; i < remaining.length; i++) {
+        const d = minDistTo(remaining[i], chosen)
+        if (d > bestDist) {
+          bestDist = d
+          bestIdx = i
+        }
+      }
+      chosen.push(remaining.splice(bestIdx, 1)[0])
+    }
+    const picked = chosen.slice(fixed.length)
+    const score = scoreChosen(chosen)
+    if (score.min > bestScore.min || (score.min === bestScore.min && score.sum > bestScore.sum)) {
+      bestScore = score
+      best = picked
+    }
+  }
+  return best
+}
+
+/**
+ * 一键随机分配：所有在读学生随机安排到可用座位，保留已锁定座位；
+ * 被标记为“爱讲话”的学生优先拉开彼此间距。
+ */
+export function randomAssignSeats(
+  seats: Seat[],
+  students: Student[],
+  options: RandomAssignOptions = {}
+): Seat[] {
+  const rng = options.rng ?? Math.random
+  const aisles = Array.from(
+    new Set((options.aisles ?? []).filter((a) => Number.isInteger(a) && a >= 1))
+  ).sort((a, b) => a - b)
+
+  const active = students.filter((s) => s.status === 'active')
+  const studentById = new Map(active.map((s) => [s.id, s]))
+  const lockedOccupied = seats.filter((s) => s.isLocked && !s.isDisabled && s.studentId)
+  const lockedStudentIds = new Set(lockedOccupied.map((s) => s.studentId as string))
+  const pool = shuffle(
+    active.filter((s) => !lockedStudentIds.has(s.id)),
+    rng
+  )
+  const availableSeats = shuffle(
+    seats
+      .filter((s) => !s.isDisabled && !s.isLocked)
+      .slice()
+      .sort((a, b) => a.rowNo - b.rowNo || a.colNo - b.colNo),
+    rng
+  )
+
+  const fixedTalkative = lockedOccupied.filter((s) => studentById.get(s.studentId as string)?.isTalkative)
+  const talkativePool = pool.filter((s) => s.isTalkative)
+  const normalPool = pool.filter((s) => !s.isTalkative)
+
+  const chosenTalkativeSeats = pickTalkativeSeats(
+    availableSeats,
+    talkativePool.length,
+    fixedTalkative,
+    aisles,
+    rng
+  )
+  const chosenIds = new Set(chosenTalkativeSeats.map((s) => s.id))
+  const remainingSeats = availableSeats.filter((s) => !chosenIds.has(s.id))
+
+  const assignMap = new Map<string, string>()
+  talkativePool.slice(0, chosenTalkativeSeats.length).forEach((st, i) => {
+    assignMap.set(chosenTalkativeSeats[i].id, st.id)
+  })
+  const normalCount = Math.min(normalPool.length, remainingSeats.length)
+  for (let i = 0; i < normalCount; i++) {
+    assignMap.set(remainingSeats[i].id, normalPool[i].id)
+  }
+
+  const ts = nowIso()
+  return seats.map((s) => {
+    if (s.isLocked || s.isDisabled) return s
+    const nextStudentId = assignMap.get(s.id) ?? null
+    return { ...s, studentId: nextStudentId, updatedAt: ts }
   })
 }
 

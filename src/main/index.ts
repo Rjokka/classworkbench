@@ -525,7 +525,8 @@ function createMainWindow(): void {
     minWidth: 1024,
     minHeight: 680,
     show: false,
-    backgroundColor: '#f6f8f3',
+    backgroundColor: '#f5f8fd',
+    icon: app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(__dirname, '../../resources/icon.png'),
     title: 'ClassWorkbench · 教师工作台',
     autoHideMenuBar: true,
     webPreferences: {

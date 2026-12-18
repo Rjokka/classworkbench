@@ -28,7 +28,7 @@ import {
   parseAIResponse
 } from './reportContent'
 import { buildSampleState } from './sampleData'
-import { makeSeats, normalizeLayout, randomFillSeats, validateSeats } from './seating'
+import { makeSeats, normalizeLayout, randomAssignSeats, validateSeats } from './seating'
 import type {
   AIRequestPlan,
   AIStructuredResult,
@@ -164,7 +164,7 @@ export function normalizeState(raw: Partial<WorkbenchState> | null | undefined):
     },
     subjects: raw.subjects?.length ? raw.subjects : base.subjects,
     classes: raw.classes ?? [],
-    students: raw.students ?? [],
+    students: (raw.students ?? []).map((s) => ({ ...s, isTalkative: !!s.isTalkative })),
     exams: raw.exams ?? [],
     examSubjects: raw.examSubjects ?? [],
     scores: raw.scores ?? [],
@@ -310,7 +310,10 @@ export class WorkbenchCore {
 
   /* ----------------------------- 学生 ----------------------------- */
 
-  createStudent(classId: string, input: { studentNo: string; name: string; gender?: Gender | null }): Student {
+  createStudent(
+    classId: string,
+    input: { studentNo: string; name: string; gender?: Gender | null; isTalkative?: boolean }
+  ): Student {
     this.requireClass(classId)
     const studentNo = String(input.studentNo ?? '').trim()
     const name = String(input.name ?? '').trim()
@@ -327,6 +330,7 @@ export class WorkbenchCore {
       name,
       gender: input.gender ?? null,
       status: 'active',
+      isTalkative: !!input.isTalkative,
       createdAt: ts,
       updatedAt: ts
     }
@@ -334,7 +338,10 @@ export class WorkbenchCore {
     return student
   }
 
-  updateStudent(id: string, patch: Partial<Pick<Student, 'studentNo' | 'name' | 'gender'>>): Student {
+  updateStudent(
+    id: string,
+    patch: Partial<Pick<Student, 'studentNo' | 'name' | 'gender' | 'isTalkative'>>
+  ): Student {
     const st = this.requireStudent(id)
     const studentNo = patch.studentNo != null ? String(patch.studentNo).trim() : st.studentNo
     const name = patch.name != null ? String(patch.name).trim() : st.name
@@ -343,7 +350,13 @@ export class WorkbenchCore {
     if (this.state.students.some((s) => s.classId === st.classId && s.id !== id && s.studentNo === studentNo)) {
       throw new Error(`学号 ${studentNo} 在本班已存在`)
     }
-    Object.assign(st, { studentNo, name, gender: patch.gender !== undefined ? patch.gender : st.gender, updatedAt: nowIso() })
+    Object.assign(st, {
+      studentNo,
+      name,
+      gender: patch.gender !== undefined ? patch.gender : st.gender,
+      isTalkative: patch.isTalkative !== undefined ? !!patch.isTalkative : st.isTalkative,
+      updatedAt: nowIso()
+    })
     return st
   }
 
@@ -686,6 +699,7 @@ export class WorkbenchCore {
           name: row.name,
           gender: null,
           status: 'active',
+          isTalkative: false,
           createdAt: ts,
           updatedAt: ts
         }
@@ -1376,10 +1390,9 @@ export class WorkbenchCore {
 
   randomFillPlan(planId: string): SeatingPlanDetail {
     const detail = this.getPlanDetail(planId)
-    const unassigned = detail.students.filter(
-      (s) => s.status === 'active' && !detail.seats.some((seat) => seat.studentId === s.id)
-    )
-    const nextSeats = randomFillSeats(detail.seats, unassigned)
+    const nextSeats = randomAssignSeats(detail.seats, detail.students, {
+      aisles: detail.plan.layout.aisles
+    })
     return this.saveSeats(planId, nextSeats)
   }
 

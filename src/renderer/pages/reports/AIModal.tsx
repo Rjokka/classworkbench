@@ -138,7 +138,7 @@ export function AIModal({
       {needsKey && (
         <div className="notice warn compact ai-key-notice">
           <IconAlert size={16} />
-          <span>填写智谱 GLM API Key 后即可使用。</span>
+          <span>填写智谱 GLM 密钥后即可使用。</span>
           <button className="btn btn-sm btn-primary" type="button" onClick={goKeySettings}>
             去填写
           </button>

@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS students (
   name TEXT NOT NULL,
   gender TEXT NULL,
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  is_talkative INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   UNIQUE (class_id, student_no)
@@ -274,6 +275,10 @@ export class WorkbenchDatabase {
   private applySchema(db: Database.Database): void {
     const tx = db.transaction(() => {
       db.exec(SCHEMA_SQL)
+      const studentColumns = db.pragma('table_info(students)') as { name: string }[]
+      if (!studentColumns.some((c) => c.name === 'is_talkative')) {
+        db.exec('ALTER TABLE students ADD COLUMN is_talkative INTEGER NOT NULL DEFAULT 0')
+      }
       db.pragma(`user_version = ${SCHEMA_VERSION}`)
     })
     tx()
@@ -356,6 +361,7 @@ export class WorkbenchDatabase {
           name: r.name,
           gender: r.gender ?? null,
           status: r.status,
+          isTalkative: !!r.is_talkative,
           createdAt: r.created_at,
           updatedAt: r.updated_at
         })
@@ -517,7 +523,7 @@ export class WorkbenchDatabase {
       }
 
       const insStudent = db.prepare(
-        'INSERT INTO students (id,class_id,student_no,name,gender,status,created_at,updated_at) VALUES (@id,@classId,@studentNo,@name,@gender,@status,@createdAt,@updatedAt)'
+        'INSERT INTO students (id,class_id,student_no,name,gender,status,is_talkative,created_at,updated_at) VALUES (@id,@classId,@studentNo,@name,@gender,@status,@isTalkative,@createdAt,@updatedAt)'
       )
       for (const s of state.students) {
         insStudent.run({
@@ -527,6 +533,7 @@ export class WorkbenchDatabase {
           name: s.name,
           gender: s.gender ?? null,
           status: s.status,
+          isTalkative: boolInt(!!s.isTalkative),
           createdAt: s.createdAt,
           updatedAt: s.updatedAt
         })

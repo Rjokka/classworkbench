@@ -12,7 +12,8 @@ export default tseslint.config(
       'coverage/**',
       'resources/**',
       'assets/**',
-      'build/**'
+      'build/**',
+      'src/renderer/public/**'
     ]
   },
   js.configs.recommended,

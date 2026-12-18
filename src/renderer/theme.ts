@@ -72,14 +72,14 @@ export function applyAccentColor(color: string): string {
     '--primary-line-strong': mix(hex, '#ffffff', 0.5),
     '--primary-rgb': `${r}, ${g}, ${b}`,
     '--on-primary': luminance > 0.62 ? '#0f1b33' : '#ffffff',
-    '--bg': mix(hex, '#f5f8fd', 0.055),
-    '--bg-2': mix(hex, '#edf3fb', 0.1),
-    '--surface-soft': mix(hex, '#ffffff', 0.035),
-    '--line': mix(hex, '#e3eaf3', 0.1),
-    '--ink': '#172335',
-    '--ink-2': '#35465c',
-    '--muted': '#5e7088',
-    '--muted-2': '#8494a8'
+    '--bg': mix(hex, '#f2f6fd', 0.05),
+    '--bg-2': mix(hex, '#e8f1fc', 0.09),
+    '--surface-soft': mix(hex, '#f7faff', 0.03),
+    '--line': mix(hex, '#e1e9f4', 0.1),
+    '--ink': '#132033',
+    '--ink-2': '#33455c',
+    '--muted': '#53657d',
+    '--muted-2': '#6f8097'
   }
   for (const [key, value] of Object.entries(vars)) root.style.setProperty(key, value)
   return hex

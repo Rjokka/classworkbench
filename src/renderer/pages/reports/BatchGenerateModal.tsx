@@ -127,7 +127,7 @@ export function BatchGenerateModal({
       return
     }
     if (mode === 'ai' && (!model || needsKey)) {
-      toast('请先填写智谱 GLM API Key，或选择“数据版”生成', 'error')
+      toast('请先填写智谱 GLM 密钥，或选择“数据版”生成', 'error')
       return
     }
     const initial: Task[] = students
@@ -249,7 +249,7 @@ export function BatchGenerateModal({
       {mode === 'ai' && needsKey && (
         <div className="notice warn compact">
           <IconAlert size={16} />
-          <span>填写智谱 GLM API Key 后即可使用 AI 版。</span>
+          <span>填写智谱 GLM 密钥后即可使用 AI 版。</span>
           <button
             className="btn btn-sm btn-primary"
             type="button"

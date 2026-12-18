@@ -48,6 +48,7 @@ export function buildSampleState(): WorkbenchState {
     name,
     gender: i % 2 === 0 ? 'male' : 'female',
     status: 'active',
+    isTalkative: i === 4 || i === 21,
     createdAt: ts,
     updatedAt: ts
   }))

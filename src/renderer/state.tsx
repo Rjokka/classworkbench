@@ -10,6 +10,20 @@ import {
 } from 'react'
 import type { ClassRoom, Exam, SecurityInfo, WorkbenchApi, WorkbenchState } from '@shared/types'
 import { getApi } from './electronApi'
+import { LogoMark } from './components/Logo'
+import { ModalHost } from './components/ModalHost'
+import { ToastHost } from './components/ToastHost'
+import { IntroGuide } from './components/IntroGuide'
+
+const INTRO_DISMISSED_KEY = 'classworkbench.intro.dismissed.v1'
+
+function readIntroDismissed(): boolean {
+  try {
+    return localStorage.getItem(INTRO_DISMISSED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 export type PageKey = 'home' | 'grades' | 'reports' | 'seating' | 'settings'
 export type GradesTab = 'sheet' | 'import' | 'students' | 'batches'
@@ -51,6 +65,7 @@ interface AppContextValue {
   setFocusStudentId: (id: string | null) => void
   toast: (message: string, kind?: ToastItem['kind']) => void
   showModal: (options: ModalOptions) => void
+  showIntro: (fromHelp?: boolean) => void
   closeModal: () => void
   confirmAction: (options: {
     title: string
@@ -85,15 +100,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [modal, setModal] = useState<ModalOptions | null>(null)
   const [busy, setBusy] = useState(false)
   const [fatalError, setFatalError] = useState<string | null>(null)
+  const [introDismissed, setIntroDismissed] = useState(readIntroDismissed)
+  const autoIntroRef = useRef(false)
   const toastId = useRef(1)
   const confirmResolver = useRef<((value: boolean) => void) | null>(null)
 
   const toast = useCallback((message: string, kind: ToastItem['kind'] = 'info') => {
     const id = toastId.current++
     setToasts((list) => [...list, { id, message, kind }])
-    setTimeout(() => {
-      setToasts((list) => list.filter((t) => t.id !== id))
-    }, 3600)
+  }, [])
+
+  const dismissToast = useCallback((id: number) => {
+    setToasts((list) => list.filter((t) => t.id !== id))
   }, [])
 
   const refresh = useCallback(async () => {
@@ -177,6 +195,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const showModal = useCallback((options: ModalOptions) => {
     setModal(options)
   }, [])
+
+  const showIntro = useCallback(
+    (fromHelp = false) => {
+      setModal({
+        title: fromHelp ? '使用说明' : '欢迎使用 ClassWorkbench',
+        subtitle: fromHelp ? '随时可以从左下角“使用帮助”再次打开。' : '先花一分钟了解三条主线。',
+        size: 'lg',
+        body: (close) => (
+          <IntroGuide
+            close={close}
+            dismissed={introDismissed}
+            fromHelp={fromHelp}
+            onDismissForever={() => {
+              try {
+                localStorage.setItem(INTRO_DISMISSED_KEY, '1')
+              } catch {
+                /* ignore */
+              }
+              setIntroDismissed(true)
+              close()
+            }}
+          />
+        )
+      })
+    },
+    [introDismissed]
+  )
+
+  // 首次加载自动展示项目介绍；选择“不再显示”后不再自动弹出。
+  useEffect(() => {
+    if (!state || !security || autoIntroRef.current) return
+    autoIntroRef.current = true
+    if (!readIntroDismissed()) {
+      showIntro(false)
+    }
+  }, [state, security, showIntro])
 
   const closeModal = useCallback(() => {
     setModal((prev) => {
@@ -275,6 +329,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setFocusStudentId,
       toast,
       showModal,
+      showIntro,
       closeModal,
       confirmAction,
       busy
@@ -297,6 +352,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     focusStudentId,
     toast,
     showModal,
+    showIntro,
     closeModal,
     confirmAction,
     busy
@@ -319,7 +375,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   if (!value) {
     return (
       <div className="loading-screen">
-        <div className="loading-mark" />
+        <span className="loading-logo">
+          <LogoMark size={44} />
+        </span>
         <div>正在打开本地工作台…</div>
       </div>
     )
@@ -328,30 +386,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider value={value}>
       {children}
-      {modal && (
-        <div className="modal-root" role="dialog" aria-modal="true">
-          <div className="modal-backdrop" onClick={closeModal} />
-          <div className={`modal-card modal-${modal.size ?? 'md'}`}>
-            <div className="modal-head">
-              <div>
-                <h3>{modal.title}</h3>
-                {modal.subtitle && <p>{modal.subtitle}</p>}
-              </div>
-              <button className="modal-close" type="button" aria-label="关闭" onClick={closeModal}>
-                ×
-              </button>
-            </div>
-            <div className="modal-body">{typeof modal.body === 'function' ? modal.body(closeModal) : modal.body}</div>
-          </div>
-        </div>
-      )}
-      <div className="toast-root" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className={`toast toast-${t.kind}`}>
-            {t.message}
-          </div>
-        ))}
-      </div>
+      {modal && <ModalHost modal={modal} onClose={closeModal} />}
+      <ToastHost toasts={toasts} onDismiss={dismissToast} />
     </AppContext.Provider>
   )
 }

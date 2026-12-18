@@ -2,7 +2,7 @@ import type { RulesConfig, SeatingLayout, TemplateSnapshot } from './types'
 
 export const APP_NAME = 'ClassWorkbench'
 export const APP_VERSION = '0.6.0'
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
 /**
  * 默认 AI 模型：智谱 GLM-4.7-Flash（智谱开放平台免费 Flash 系列，OpenAI 兼容接口）。

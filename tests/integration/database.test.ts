@@ -52,6 +52,7 @@ describe('SQLCipher 数据库与配置镜像（AC-16 / AC-12）', () => {
     const loaded = reopen.loadState()
     expect(loaded.classes).toHaveLength(1)
     expect(loaded.students).toHaveLength(30)
+    expect(loaded.students.filter((s) => s.isTalkative)).toHaveLength(2)
     expect(loaded.scores).toHaveLength(30 * 5 * 3)
     expect(loaded.seatingPlans).toHaveLength(1)
     expect(loaded.seats).toHaveLength(48)

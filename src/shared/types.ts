@@ -35,6 +35,8 @@ export interface Student {
   name: string
   gender: Gender | null
   status: StudentStatus
+  /** 爱讲话标记：随机分配座位时尽量与其他被标记学生拉开距离。 */
+  isTalkative: boolean
   createdAt: ISODate
   updatedAt: ISODate
 }
@@ -643,8 +645,14 @@ export interface WorkbenchApi {
   unarchiveClass(id: Id): Promise<void>
   deleteClass(id: Id): Promise<void>
   setDefaultClass(id: Id): Promise<void>
-  createStudent(classId: Id, input: { studentNo: string; name: string; gender?: Gender | null }): Promise<Student>
-  updateStudent(id: Id, patch: Partial<Pick<Student, 'studentNo' | 'name' | 'gender'>>): Promise<Student>
+  createStudent(
+    classId: Id,
+    input: { studentNo: string; name: string; gender?: Gender | null; isTalkative?: boolean }
+  ): Promise<Student>
+  updateStudent(
+    id: Id,
+    patch: Partial<Pick<Student, 'studentNo' | 'name' | 'gender' | 'isTalkative'>>
+  ): Promise<Student>
   setStudentStatus(id: Id, status: StudentStatus): Promise<Student>
   deleteStudent(id: Id): Promise<void>
   createSubject(name: string): Promise<Subject>

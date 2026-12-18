@@ -3,6 +3,7 @@ import { WorkbenchCore, createInitialState } from '../../src/shared/core'
 import { buildSampleImportWorkbook, buildSampleState } from '../../src/shared/sampleData'
 import { detectMapping } from '../../src/shared/importValidation'
 import { getExamSubjects } from '../../src/shared/metrics'
+import { randomAssignSeats, swapStudentsSeats } from '../../src/shared/seating'
 
 function newCoreWithClass() {
   const core = new WorkbenchCore(createInitialState())
@@ -67,6 +68,16 @@ describe('核心业务：班级、学生、考试与成绩', () => {
     expect(plans[0].isActive).toBe(true)
     core.createStudent(cls.id, { studentNo: '01', name: '张三' })
     expect(() => core.createStudent(cls.id, { studentNo: '01', name: '李四' })).toThrow(/已存在/)
+  })
+
+  it('学生可标记爱讲话并在更新后保持', () => {
+    const { core, cls } = newCoreWithClass()
+    const st = core.createStudent(cls.id, { studentNo: '02', name: '李四', isTalkative: true })
+    expect(st.isTalkative).toBe(true)
+    core.updateStudent(st.id, { isTalkative: false })
+    expect(core.getState().students.find((s) => s.id === st.id)?.isTalkative).toBe(false)
+    core.updateStudent(st.id, { isTalkative: true })
+    expect(core.getState().students.find((s) => s.id === st.id)?.isTalkative).toBe(true)
   })
 
   it('修改满分低于已有成绩时阻止并提示', () => {
@@ -397,6 +408,55 @@ describe('报告确认锁定与座位方案', () => {
     // 重复学生
     const dup = lockedSeats.map((s) => (s.id === empty.id ? { ...s, studentId: occupied.studentId } : s))
     expect(() => core.saveSeats(copied.plan.id, dup)).toThrow(/只能有一个座位/)
+  })
+
+  it('座位交换与随机分配：学生不丢失、锁定座位保留、爱讲话学生尽量分开', () => {
+    const core = new WorkbenchCore(buildSampleState())
+    const plan = core.getState().seatingPlans[0]
+    const detail = core.getPlanDetail(plan.id)
+    const talkative = detail.students.filter((s) => s.isTalkative)
+    expect(talkative).toHaveLength(2)
+
+    const assigned = randomAssignSeats(detail.seats, detail.students, {
+      aisles: detail.plan.layout.aisles,
+      rng: () => 0.42
+    })
+    const activeIds = detail.students.filter((s) => s.status === 'active').map((s) => s.id)
+    const seatedIds = assigned.map((s) => s.studentId).filter(Boolean) as string[]
+    expect(new Set(seatedIds).size).toBe(seatedIds.length)
+    expect(activeIds.every((id) => seatedIds.includes(id))).toBe(true)
+
+    const seatOf = (studentId: string) => assigned.find((s) => s.studentId === studentId)!
+    const a = seatOf(talkative[0].id)
+    const b = seatOf(talkative[1].id)
+    const colPos = (col: number) => col + 0.55 * (col > 4 ? 1 : 0)
+    const distance = Math.hypot(a.rowNo - b.rowNo, colPos(a.colNo) - colPos(b.colNo))
+    expect(distance).toBeGreaterThan(8.5)
+
+    // 锁定座位的学生保留原位，且其他学生不会重复
+    const lockedSeat = assigned.find((s) => s.studentId && !s.isLocked)!
+    const withLock = assigned.map((s) => (s.id === lockedSeat.id ? { ...s, isLocked: true } : s))
+    const second = randomAssignSeats(withLock, detail.students, {
+      aisles: detail.plan.layout.aisles,
+      rng: () => 0.1
+    })
+    expect(second.find((s) => s.id === lockedSeat.id)?.studentId).toBe(lockedSeat.studentId)
+    const secondIds = second.map((s) => s.studentId).filter(Boolean) as string[]
+    expect(new Set(secondIds).size).toBe(secondIds.length)
+
+    // 两名学生交换座位
+    const seat1 = assigned.find((s) => s.studentId)!
+    const seat2 = assigned.find((s) => s.studentId && s.id !== seat1.id)!
+    const swapped = swapStudentsSeats(assigned, seat1.studentId!, seat2.studentId!)
+    expect(swapped.find((s) => s.id === seat1.id)?.studentId).toBe(seat2.studentId)
+    expect(swapped.find((s) => s.id === seat2.id)?.studentId).toBe(seat1.studentId)
+
+    // 未入座学生与已入座学生交换：原学生回到未入座，不会丢失
+    const unseated = detail.students.find((s) => s.id === seat2.studentId)!
+    const cleared = assigned.map((s) => (s.id === seat2.id ? { ...s, studentId: null } : s))
+    const moved = swapStudentsSeats(cleared, unseated.id, seat1.studentId!)
+    expect(moved.find((s) => s.id === seat1.id)?.studentId).toBe(unseated.id)
+    expect(moved.some((s) => s.studentId === seat1.studentId)).toBe(false)
   })
 
   it('每个班级至多一个当前方案；删除当前方案后自动切换', () => {

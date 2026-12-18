@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { STAGES } from '@shared/constants'
 import { useApp } from '../state'
-import { IconArrow, IconLogo, IconPlus, IconRefresh } from '../components/Icons'
+import { IconArrow, IconPlus, IconRefresh } from '../components/Icons'
+import { BrandLockup } from '../components/Logo'
 
 export function Onboarding() {
   const { api, refresh, toast, setPage } = useApp()
@@ -53,18 +54,12 @@ export function Onboarding() {
     <div className="onboarding onboarding-simple">
       <div className="onboarding-simple-card">
         <div className="onboarding-simple-head">
-          <span className="brand-mark">
-            <IconLogo size={26} />
-          </span>
-          <div>
-            <div className="brand-name">ClassWorkbench</div>
-            <div className="brand-sub">教师工作台</div>
-          </div>
+          <BrandLockup />
         </div>
 
         <div className="onboarding-simple-copy">
           <h1>把考后工作，收进一张工作台。</h1>
-          <p>成绩导入、学情报告、3D 座位编排，都在这里完成。</p>
+          <p>成绩导入、学情报告、座位编排，都在这里完成。</p>
         </div>
 
         <div className="onboarding-simple-form">

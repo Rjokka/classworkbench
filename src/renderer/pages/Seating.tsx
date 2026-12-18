@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { MAX_ROWS_COLS } from '@shared/constants'
 import {
   assignStudentToSeat,
   getUnassignedStudents,
-  moveOrSwapSeats,
   normalizeLayout,
-  randomFillSeats,
+  randomAssignSeats,
   removeSeatAssignment,
+  swapStudentsSeats,
   toggleDisabledSeat,
   toggleLockSeat
 } from '@shared/seating'
@@ -24,8 +24,10 @@ import {
   IconLockMini,
   IconPlus,
   IconRedo,
+  IconRefresh,
   IconSearch,
   IconSettings,
+  IconTalk,
   IconTrash,
   IconUndo,
   IconUnlock,
@@ -96,10 +98,8 @@ export function SeatingPage() {
 
   const canvasContainerRef = useRef<HTMLDivElement | null>(null)
   const sceneRef = useRef<ClassroomScene | null>(null)
-  const handlersRef = useRef<{ click: (seatId: string) => void; swap: (a: string, b: string) => void; assign: (sid: string, seatId: string) => void }>({
-    click: () => undefined,
-    swap: () => undefined,
-    assign: () => undefined
+  const handlersRef = useRef<{ click: (seatId: string) => void }>({
+    click: () => undefined
   })
 
   useEffect(() => {
@@ -130,6 +130,7 @@ export function SeatingPage() {
           setSelectedStudentId(null)
         } else {
           setSelectedSeatId((prev) => (prev && d.seats.some((s) => s.id === prev) ? prev : null))
+          setSelectedStudentId((prev) => (prev && d.students.some((s) => s.id === prev) ? prev : null))
         }
       } catch (err) {
         toast(err instanceof Error ? err.message : String(err), 'error')
@@ -157,9 +158,7 @@ export function SeatingPage() {
     if (!sceneRef.current) {
       try {
         sceneRef.current = new ClassroomScene(container, {
-          onSeatClick: (seatId) => handlersRef.current.click(seatId),
-          onSwap: (a, b) => handlersRef.current.swap(a, b),
-          onAssignStudent: (sid, seatId) => handlersRef.current.assign(sid, seatId)
+          onSeatClick: (seatId) => handlersRef.current.click(seatId)
         })
       } catch (err) {
         setWebglAvailable(false)
@@ -194,13 +193,14 @@ export function SeatingPage() {
   }, [detail])
 
   const applySeats = useCallback(
-    async (nextSeats: Seat[]) => {
+    async (nextSeats: Seat[], successMessage?: string) => {
       if (!detail) return
       setBusy(true)
       try {
         const updated = await api.saveSeats(detail.plan.id, nextSeats)
         setDetail(updated)
         await refresh()
+        if (successMessage) toast(successMessage, 'success')
       } catch (err) {
         toast(err instanceof Error ? err.message : String(err), 'error')
       } finally {
@@ -211,12 +211,13 @@ export function SeatingPage() {
   )
 
   const mutateSeats = useCallback(
-    (fn: (seats: Seat[]) => Seat[]) => {
+    (fn: (seats: Seat[]) => Seat[], successMessage?: string) => {
       if (!detail || busy) return
       try {
         const next = fn(detail.seats)
+        if (next === detail.seats) return
         pushUndo()
-        void applySeats(next)
+        void applySeats(next, successMessage)
       } catch (err) {
         toast(err instanceof Error ? err.message : String(err), 'error')
       }
@@ -227,48 +228,91 @@ export function SeatingPage() {
   const handleSeatClick = useCallback(
     (seatId: string) => {
       if (!detail || busy) return
+      const seat = detail.seats.find((s) => s.id === seatId)
+      if (!seat) return
+      const occupantId = seat.studentId
+
       if (selectedStudentId) {
+        if (occupantId === selectedStudentId) {
+          setSelectedStudentId(null)
+          setSelectedSeatId(seat.id)
+          return
+        }
+        if (occupantId) {
+          const first = selectedStudentId
+          setSelectedStudentId(null)
+          setSelectedSeatId(seat.id)
+          mutateSeats((seats) => swapStudentsSeats(seats, first, occupantId), '已交换座位')
+          return
+        }
+        if (seat.isDisabled) {
+          toast('不可用座位不能安排学生', 'info')
+          return
+        }
+        if (seat.isLocked) {
+          toast('该座位已锁定，请先解锁', 'info')
+          return
+        }
         const sid = selectedStudentId
-        mutateSeats((seats) => assignStudentToSeat(seats, sid, seatId))
         setSelectedStudentId(null)
-        setSelectedSeatId(seatId)
+        setSelectedSeatId(seat.id)
+        mutateSeats((seats) => assignStudentToSeat(seats, sid, seat.id), '已安排入座')
         return
       }
-      if (!selectedSeatId) {
-        setSelectedSeatId(seatId)
+
+      if (occupantId) {
+        setSelectedStudentId(occupantId)
+        setSelectedSeatId(seat.id)
         return
       }
-      if (selectedSeatId === seatId) {
-        setSelectedSeatId(null)
-        return
-      }
-      const src = selectedSeatId
-      mutateSeats((seats) => moveOrSwapSeats(seats, src, seatId))
-      setSelectedSeatId(seatId)
+      setSelectedSeatId((prev) => (prev === seat.id ? null : seat.id))
     },
-    [detail, busy, selectedStudentId, selectedSeatId, mutateSeats]
+    [detail, busy, selectedStudentId, mutateSeats, toast]
   )
 
-  const handleSwap = useCallback(
-    (srcSeatId: string, dstSeatId: string) => {
-      mutateSeats((seats) => moveOrSwapSeats(seats, srcSeatId, dstSeatId))
-      setSelectedSeatId(dstSeatId)
-    },
-    [mutateSeats]
-  )
-
-  const handleAssign = useCallback(
-    (studentId: string, seatId: string) => {
-      mutateSeats((seats) => assignStudentToSeat(seats, studentId, seatId))
-      setSelectedSeatId(seatId)
+  const handleStudentSelect = useCallback(
+    (studentId: string) => {
+      if (!detail || busy) return
+      const seat = detail.seats.find((s) => s.studentId === studentId) ?? null
+      if (!selectedStudentId) {
+        setSelectedStudentId(studentId)
+        setSelectedSeatId(seat?.id ?? null)
+        return
+      }
+      if (selectedStudentId === studentId) {
+        setSelectedStudentId(null)
+        setSelectedSeatId(seat?.id ?? null)
+        return
+      }
+      const first = selectedStudentId
       setSelectedStudentId(null)
+      setSelectedSeatId(seat?.id ?? null)
+      mutateSeats((seats) => swapStudentsSeats(seats, first, studentId), '已交换座位')
     },
-    [mutateSeats]
+    [detail, busy, selectedStudentId, mutateSeats]
+  )
+
+  const toggleTalkative = useCallback(
+    async (studentId: string) => {
+      const st = detail?.students.find((s) => s.id === studentId)
+      if (!st || busy) return
+      setBusy(true)
+      try {
+        await api.updateStudent(studentId, { isTalkative: !st.isTalkative })
+        await refresh()
+        toast(!st.isTalkative ? `已将 ${st.name} 标记为爱讲话` : `已取消 ${st.name} 的爱讲话标记`, 'success')
+      } catch (err) {
+        toast(err instanceof Error ? err.message : String(err), 'error')
+      } finally {
+        setBusy(false)
+      }
+    },
+    [api, busy, detail, refresh, toast]
   )
 
   useEffect(() => {
-    handlersRef.current = { click: handleSeatClick, swap: handleSwap, assign: handleAssign }
-  }, [handleSeatClick, handleSwap, handleAssign])
+    handlersRef.current = { click: handleSeatClick }
+  }, [handleSeatClick])
 
   const restoreSnapshot = async (snap: Snapshot) => {
     if (!detail) return
@@ -310,24 +354,43 @@ export function SeatingPage() {
     await restoreSnapshot(next)
   }
 
-  const randomFill = () => {
-    if (!detail) return
-    const unassigned = getUnassignedStudents(detail.seats, detail.students)
-    if (!unassigned.length) {
-      toast('没有未入座的在读学生', 'info')
+  const randomAssign = () => {
+    if (!detail || busy) return
+    const activeStudents = detail.students.filter((s) => s.status === 'active')
+    if (!activeStudents.length) {
+      toast('还没有可分配的在读学生', 'info')
       return
     }
-    const empty = detail.seats.filter((s) => !s.isDisabled && !s.isLocked && !s.studentId)
-    if (!empty.length) {
-      toast('没有可用的空座位（已锁定或不可用的座位不会参与随机填充）', 'info')
+    const available = detail.seats.filter((s) => !s.isDisabled && !s.isLocked)
+    if (!available.length) {
+      toast('没有可用座位（已锁定或不可用的座位不参与随机分配）', 'info')
       return
     }
-    mutateSeats((seats) => randomFillSeats(seats, unassigned))
+    setSelectedStudentId(null)
+    setSelectedSeatId(null)
+    mutateSeats(
+      (seats) => randomAssignSeats(seats, detail.students, { aisles: detail.plan.layout.aisles }),
+      `已随机分配 ${Math.min(activeStudents.length, available.length)} 名学生`
+    )
   }
 
   const selectedSeat = detail?.seats.find((s) => s.id === selectedSeatId) ?? null
   const selectedSeatStudent = selectedSeat?.studentId ? detail?.students.find((s) => s.id === selectedSeat.studentId) ?? null : null
   const selectedStudent = selectedStudentId ? detail?.students.find((s) => s.id === selectedStudentId) ?? null : null
+  const selectedStudentSeat = selectedStudentId ? detail?.seats.find((s) => s.studentId === selectedStudentId) ?? null : null
+
+  const clearSelection = useCallback(() => {
+    setSelectedStudentId(null)
+    setSelectedSeatId(null)
+  }, [])
+
+  const handleContextMenu = useCallback(
+    (e: ReactMouseEvent<HTMLDivElement>) => {
+      e.preventDefault()
+      clearSelection()
+    },
+    [clearSelection]
+  )
 
   const openLayoutModal = () => {
     if (!detail) return
@@ -545,7 +608,7 @@ export function SeatingPage() {
 
   if (!currentClass) {
     return (
-      <div className="page-seating">
+      <div className="page-seating" onContextMenu={(e) => e.preventDefault()}>
         <div className="empty-card">
           <h3>请先创建班级</h3>
           <p>座位方案属于班级。</p>
@@ -567,13 +630,14 @@ export function SeatingPage() {
   if (detail) for (const s of detail.seats) if (s.studentId) seatByStudent.set(s.studentId, s)
   const aisles = detail ? new Set(detail.plan.layout.aisles ?? []) : new Set<number>()
   const seatMap = detail ? new Map(detail.seats.map((s) => [seatKey(s.rowNo, s.colNo), s])) : new Map()
+  const talkativeCount = activeStudents.filter((s) => s.isTalkative).length
 
   return (
-    <div className="page-seating">
+    <div className="page-seating" onContextMenu={handleContextMenu}>
       <div className="page-head seating-head">
         <div>
-          <div className="eyebrow">3D 座位编排 · {currentClass.name}</div>
-          <h2>把教室，排成看得见的样子</h2>
+          <div className="eyebrow">{currentClass.name} · 座位编排</div>
+          <h2>座位编排</h2>
         </div>
         <div className="page-actions">
           <button className="btn btn-sm" type="button" onClick={openNewPlanModal}>
@@ -644,10 +708,8 @@ export function SeatingPage() {
             <div className="notice warn">
               <IconAlert size={16} />
               <div>
-                <b>WebGL2 不可用，已自动切换到 2D 平面</b>
-                <p>
-                  {webglError || '当前环境未能初始化 WebGL2。'} 编排与 2D 平面 PDF / PNG 导出仍可用；3D 导出已禁用。
-                </p>
+                <b>当前环境不支持 3D 加速，已切换到 2D 平面</b>
+                <p>座位编排与 2D 导出仍可正常使用。</p>
               </div>
             </div>
           )}
@@ -659,18 +721,27 @@ export function SeatingPage() {
                   <IconUsers size={16} />
                   <b>学生名单</b>
                   <span className="tag gray xs">{activeStudents.length} 人</span>
+                  {talkativeCount > 0 && <span className="tag orange xs">爱讲话 {talkativeCount}</span>}
                 </div>
                 <div className="search-box sm">
                   <IconSearch size={14} />
-                  <input value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="搜索姓名 / 学号" />
+                  <input value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="搜索学生" />
                 </div>
               </div>
+              <div className="roster-tip">点击学生选中，再点另一名学生交换座位；点喇叭可标记爱讲话。</div>
               {selectedStudent && (
                 <div className="selected-student-banner">
                   <span>
-                    已选 <b>{selectedStudent.name}</b>，点击座位入座 / 交换
+                    已选 <b>{selectedStudent.name}</b>
+                    {selectedStudentSeat ? ` · ${selectedStudentSeat.seatCode}` : ' · 未入座'}
                   </span>
-                  <button className="icon-btn sm" type="button" onClick={() => setSelectedStudentId(null)} title="取消选择">
+                  <button
+                    className="icon-btn sm"
+                    type="button"
+                    onClick={() => setSelectedStudentId(null)}
+                    title="取消选择"
+                    aria-label="取消选择"
+                  >
                     <IconX size={14} />
                   </button>
                 </div>
@@ -680,27 +751,42 @@ export function SeatingPage() {
                   未入座 <span>{unassigned.length}</span>
                 </div>
                 {unassigned.filter((s) => filteredStudents.some((f) => f.id === s.id)).map((s) => (
-                  <button
+                  <div
                     key={s.id}
-                    type="button"
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData('text/student-id', s.id)
-                      e.dataTransfer.effectAllowed = 'move'
-                    }}
-                    className={`roster-item unassigned ${selectedStudentId === s.id ? 'selected' : ''}`}
-                    onClick={() => {
-                      setSelectedStudentId(selectedStudentId === s.id ? null : s.id)
-                      setSelectedSeatId(null)
+                    role="button"
+                    tabIndex={0}
+                    className={`roster-item unassigned ${selectedStudentId === s.id ? 'selected' : ''} ${s.isTalkative ? 'talkative' : ''}`}
+                    onClick={() => handleStudentSelect(s.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        handleStudentSelect(s.id)
+                      }
                     }}
                   >
                     <span className="student-avatar sm">{s.name.slice(0, 1)}</span>
                     <span className="roster-item-main">
-                      <b>{s.name}</b>
-                      <small>{s.studentNo}</small>
+                      <span className="roster-name-line">
+                        <b>{s.name}</b>
+                        {s.isTalkative && <span className="talk-flag">爱讲话</span>}
+                      </span>
+                      <small>{s.studentNo} · 未入座</small>
                     </span>
-                    <span className="drag-hint">拖拽</span>
-                  </button>
+                    <button
+                      type="button"
+                      className={`talk-toggle ${s.isTalkative ? 'active' : ''}`}
+                      title={s.isTalkative ? '取消爱讲话标记' : '标记为爱讲话'}
+                      aria-label={s.isTalkative ? '取消爱讲话标记' : '标记为爱讲话'}
+                      aria-pressed={s.isTalkative}
+                      disabled={busy}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        void toggleTalkative(s.id)
+                      }}
+                    >
+                      <IconTalk size={13} />
+                    </button>
+                  </div>
                 ))}
                 {unassigned.filter((s) => filteredStudents.some((f) => f.id === s.id)).length === 0 && (
                   <div className="roster-empty">没有未入座学生</div>
@@ -714,23 +800,25 @@ export function SeatingPage() {
                   .map((s) => {
                     const seat = seatByStudent.get(s.id)!
                     return (
-                      <button
+                      <div
                         key={s.id}
-                        type="button"
-                        draggable
-                        onDragStart={(e) => {
-                          e.dataTransfer.setData('text/student-id', s.id)
-                          e.dataTransfer.effectAllowed = 'move'
-                        }}
-                        className={`roster-item seated ${selectedStudentId === s.id ? 'selected' : ''} ${seat.isLocked ? 'locked' : ''}`}
-                        onClick={() => {
-                          setSelectedStudentId(selectedStudentId === s.id ? null : s.id)
-                          setSelectedSeatId(seat.id)
+                        role="button"
+                        tabIndex={0}
+                        className={`roster-item seated ${selectedStudentId === s.id ? 'selected' : ''} ${seat.isLocked ? 'locked' : ''} ${s.isTalkative ? 'talkative' : ''}`}
+                        onClick={() => handleStudentSelect(s.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            handleStudentSelect(s.id)
+                          }
                         }}
                       >
                         <span className="student-avatar sm">{s.name.slice(0, 1)}</span>
                         <span className="roster-item-main">
-                          <b>{s.name}</b>
+                          <span className="roster-name-line">
+                            <b>{s.name}</b>
+                            {s.isTalkative && <span className="talk-flag">爱讲话</span>}
+                          </span>
                           <small>
                             {s.studentNo} · {seat.seatCode}
                           </small>
@@ -740,7 +828,21 @@ export function SeatingPage() {
                             <IconLockMini size={13} />
                           </span>
                         )}
-                      </button>
+                        <button
+                          type="button"
+                          className={`talk-toggle ${s.isTalkative ? 'active' : ''}`}
+                          title={s.isTalkative ? '取消爱讲话标记' : '标记为爱讲话'}
+                          aria-label={s.isTalkative ? '取消爱讲话标记' : '标记为爱讲话'}
+                          aria-pressed={s.isTalkative}
+                          disabled={busy}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            void toggleTalkative(s.id)
+                          }}
+                        >
+                          <IconTalk size={13} />
+                        </button>
+                      </div>
                     )
                   })}
                 {filteredStudents.length === 0 && <div className="roster-empty">没有匹配的学生</div>}
@@ -756,7 +858,7 @@ export function SeatingPage() {
                     disabled={!webglAvailable}
                     onClick={() => setView('3d')}
                   >
-                    <IconCube size={14} /> 3D 斜视
+                    <IconCube size={14} /> 3D 视角
                   </button>
                   <button
                     type="button"
@@ -776,8 +878,8 @@ export function SeatingPage() {
                       重置视角
                     </button>
                   )}
-                  <button className="btn btn-xs" type="button" onClick={randomFill} disabled={busy}>
-                    随机填充未分配
+                  <button className="btn btn-xs btn-primary" type="button" onClick={randomAssign} disabled={busy}>
+                    <IconRefresh size={13} /> 一键随机分配
                   </button>
                   <button className="icon-btn sm" type="button" title="撤销" onClick={() => void undo()} disabled={!undoStack.length || busy}>
                     <IconUndo size={15} />
@@ -789,10 +891,10 @@ export function SeatingPage() {
                     <IconSettings size={13} /> 布局
                   </button>
                   <button className="btn btn-xs" type="button" onClick={() => void exportPng()}>
-                    <IconDownload size={13} /> PNG
+                    <IconDownload size={13} /> 导出图片
                   </button>
-                  <button className="btn btn-xs btn-primary" type="button" onClick={() => void exportPdf()}>
-                    <IconDownload size={13} /> PDF
+                  <button className="btn btn-xs" type="button" onClick={() => void exportPdf()}>
+                    <IconDownload size={13} /> 导出 PDF
                   </button>
                 </div>
               </div>
@@ -805,7 +907,7 @@ export function SeatingPage() {
                 />
                 {view !== '2d' && webglAvailable && (
                   <div className="stage-hint">
-                    拖动空白处旋转 · 滚轮缩放 · 右键平移 · 拖动学生到座位 / 点击两座交换
+                    点击学生选中，再点另一名学生交换 · 拖动空白处旋转 · 滚轮缩放
                   </div>
                 )}
 
@@ -843,30 +945,14 @@ export function SeatingPage() {
                                 items.push(<span key={cellKey} className="grid2d-cell disabled" />)
                               } else {
                                 const isSelected = seat.id === selectedSeatId
-                                const isTarget = !!selectedStudentId || (!!selectedSeatId && selectedSeatId !== seat.id)
+                                const isStudentSelected = !!student && student.id === selectedStudentId
+                                const isTarget = !!selectedStudentId && !seat.isDisabled && !isStudentSelected
                                 items.push(
                                   <button
                                     key={cellKey}
                                     type="button"
-                                    draggable={!!student && !seat.isDisabled}
-                                    onDragStart={(e) => {
-                                      if (student) {
-                                        e.dataTransfer.setData('text/seat-id', seat.id)
-                                        e.dataTransfer.effectAllowed = 'move'
-                                      }
-                                    }}
-                                    onDragOver={(e) => {
-                                      if (!seat.isDisabled) e.preventDefault()
-                                    }}
-                                    onDrop={(e) => {
-                                      e.preventDefault()
-                                      const sid = e.dataTransfer.getData('text/student-id')
-                                      const seatId = e.dataTransfer.getData('text/seat-id')
-                                      if (sid) handleAssign(sid, seat.id)
-                                      else if (seatId && seatId !== seat.id) handleSwap(seatId, seat.id)
-                                    }}
                                     onClick={() => handleSeatClick(seat.id)}
-                                    className={`grid2d-cell ${seat.isDisabled ? 'disabled' : ''} ${student ? 'occupied' : 'empty'} ${seat.isLocked ? 'locked' : ''} ${isSelected ? 'selected' : ''} ${isTarget && !seat.isDisabled ? 'targetable' : ''}`}
+                                    className={`grid2d-cell ${seat.isDisabled ? 'disabled' : ''} ${student ? 'occupied' : 'empty'} ${seat.isLocked ? 'locked' : ''} ${isSelected ? 'selected' : ''} ${isStudentSelected ? 'student-selected' : ''} ${isTarget ? 'targetable' : ''}`}
                                     title={`${seat.seatCode}${student ? ` · ${student.name}` : seat.isDisabled ? ' · 不可用' : ' · 空位'}`}
                                   >
                                     {seat.isDisabled ? (
@@ -874,6 +960,7 @@ export function SeatingPage() {
                                     ) : student ? (
                                       <>
                                         <span className="cell-name">{student.name}</span>
+                                        {student.isTalkative && <IconTalk size={11} className="cell-talk" />}
                                         {seat.isLocked && <IconLockMini size={11} className="cell-lock" />}
                                       </>
                                     ) : (
@@ -925,11 +1012,69 @@ export function SeatingPage() {
                     <span>座位总数</span>
                   </div>
                 </div>
+                {talkativeCount > 0 && (
+                  <div className="plan-note">爱讲话学生 {talkativeCount} 人，随机分配时会尽量分开。</div>
+                )}
               </div>
 
               <div className="detail-card">
                 <h4>当前选中</h4>
-                {selectedSeat ? (
+                {selectedStudent ? (
+                  <div className="seat-detail">
+                    <div className="seat-student">
+                      <span className="student-avatar">{selectedStudent.name.slice(0, 1)}</span>
+                      <div>
+                        <b>{selectedStudent.name}</b>
+                        <small>
+                          学号 {selectedStudent.studentNo} · {selectedStudentSeat ? selectedStudentSeat.seatCode : '未入座'}
+                        </small>
+                      </div>
+                      {selectedStudent.isTalkative && <span className="talk-tag">爱讲话</span>}
+                    </div>
+                    <p className="detail-hint">再点另一名学生即可交换座位；点空位可入座。</p>
+                    <div className="seat-actions">
+                      <button
+                        className="btn btn-sm"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setSelectedStudentId(null)}
+                      >
+                        取消选择
+                      </button>
+                      {selectedStudentSeat && !selectedStudentSeat.isDisabled && (
+                        <button
+                          className="btn btn-sm"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => mutateSeats((seats) => toggleLockSeat(seats, selectedStudentSeat.id))}
+                        >
+                          {selectedStudentSeat.isLocked ? <IconUnlock size={14} /> : <IconLock size={14} />}
+                          <span>{selectedStudentSeat.isLocked ? '解锁' : '锁定座位'}</span>
+                        </button>
+                      )}
+                      {selectedStudentSeat && (
+                        <button
+                          className="btn btn-sm"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => mutateSeats((seats) => removeSeatAssignment(seats, selectedStudentSeat.id))}
+                        >
+                          移出座位
+                        </button>
+                      )}
+                      {selectedStudentSeat && (
+                        <button
+                          className="btn btn-sm btn-danger-ghost"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => mutateSeats((seats) => toggleDisabledSeat(seats, selectedStudentSeat.id))}
+                        >
+                          设为不可用
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ) : selectedSeat ? (
                   <div className="seat-detail">
                     <div className="seat-detail-head">
                       <span className="seat-code-badge">{selectedSeat.seatCode}</span>
@@ -944,9 +1089,10 @@ export function SeatingPage() {
                           <b>{selectedSeatStudent.name}</b>
                           <small>学号 {selectedSeatStudent.studentNo}</small>
                         </div>
+                        {selectedSeatStudent.isTalkative && <span className="talk-tag">爱讲话</span>}
                       </div>
                     ) : (
-                      <p className="muted small">{selectedSeat.isDisabled ? '该座位已设为不可用，不能安排学生。' : '该座位当前没有学生。'}</p>
+                      <p className="detail-hint">{selectedSeat.isDisabled ? '该座位已设为不可用。' : '该座位当前没有学生。'}</p>
                     )}
                     <div className="seat-actions">
                       {!selectedSeat.isDisabled && (
@@ -970,19 +1116,6 @@ export function SeatingPage() {
                           移出座位
                         </button>
                       )}
-                      {selectedSeatStudent && !selectedSeat.isLocked && (
-                        <button
-                          className="btn btn-sm"
-                          type="button"
-                          disabled={busy}
-                          onClick={() => {
-                            setSelectedStudentId(selectedSeatStudent.id)
-                            setSelectedSeatId(null)
-                          }}
-                        >
-                          选中学生改派
-                        </button>
-                      )}
                       <button
                         className="btn btn-sm btn-danger-ghost"
                         type="button"
@@ -994,17 +1127,16 @@ export function SeatingPage() {
                     </div>
                   </div>
                 ) : (
-                  <p className="muted small">
-                    {selectedStudent ? `已选中 ${selectedStudent.name}，点击座位入座或交换。` : '点击座位查看详情。'}
-                  </p>
+                  <p className="detail-hint">点击学生选中，再点另一名学生交换座位。</p>
                 )}
               </div>
 
               <div className="detail-card">
                 <h4>操作提示</h4>
                 <ul className="tips-list">
-                  <li>拖拽或点击两个座位即可交换。</li>
-                  <li>锁定座位后不会被交换或随机填充。</li>
+                  <li>点击学生选中，再点另一名学生交换座位。</li>
+                  <li>选中学生后点空位可入座；锁定座位不参与交换。</li>
+                  <li>右键可取消选中；点喇叭标记爱讲话，随机分配时会尽量分开。</li>
                 </ul>
               </div>
             </aside>

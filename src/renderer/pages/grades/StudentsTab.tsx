@@ -1,6 +1,18 @@
 import { useMemo, useState } from 'react'
 import type { Gender, Student } from '@shared/types'
-import { IconCheck, IconEdit, IconPlus, IconSearch, IconTrash, IconUsers } from '../../components/Icons'
+import {
+  IconCheck,
+  IconEdit,
+  IconImage,
+  IconPlus,
+  IconSearch,
+  IconTalk,
+  IconTrash,
+  IconUpload,
+  IconUsers
+} from '../../components/Icons'
+import { RosterImportModal } from './RosterImportModal'
+import { StudentImageImportModal } from './StudentImageImportModal'
 import { useApp } from '../../state'
 
 const GENDER_LABEL: Record<string, string> = { male: '男', female: '女', other: '其他', unknown: '未说明' }
@@ -26,10 +38,38 @@ export function StudentsTab() {
   const openForm = (student?: Student) => {
     showModal({
       title: student ? `编辑学生 · ${student.name}` : '新增学生',
-      subtitle: '仅采集学号、姓名与可选的性别；不采集身份证号、电话、住址或家庭信息。',
+      subtitle: '填写学号、姓名、性别与排座标记；不采集电话、住址或家庭信息。',
       size: 'sm',
       body: (close) => <StudentForm student={student} close={close} />
     })
+  }
+
+  const openRosterImport = () => {
+    showModal({
+      title: '导入花名册',
+      subtitle: '支持 Excel / CSV；自动识别姓名、学号等列，预览、修改与去重后再加入。',
+      size: 'xl',
+      body: (close) => <RosterImportModal close={close} />
+    })
+  }
+
+  const openImageImport = () => {
+    showModal({
+      title: '图片导入花名册',
+      subtitle: '拍照或上传截图；图片只在本机识别，结果可逐条修改、去重后再加入。',
+      size: 'xl',
+      body: (close) => <StudentImageImportModal close={close} />
+    })
+  }
+
+  const toggleTalkative = async (st: Student) => {
+    try {
+      await api.updateStudent(st.id, { isTalkative: !st.isTalkative })
+      await refresh()
+      toast(!st.isTalkative ? `已将 ${st.name} 标记为爱讲话` : `已取消 ${st.name} 的爱讲话标记`, 'success')
+    } catch (err) {
+      toast(err instanceof Error ? err.message : String(err), 'error')
+    }
   }
 
   const toggleStatus = async (st: Student) => {
@@ -92,6 +132,14 @@ export function StudentsTab() {
               <IconSearch size={15} />
               <input value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="搜索姓名或学号" />
             </div>
+            <button className="btn btn-sm" type="button" onClick={openRosterImport}>
+              <IconUpload size={15} />
+              <span>导入花名册</span>
+            </button>
+            <button className="btn btn-sm" type="button" onClick={openImageImport}>
+              <IconImage size={15} />
+              <span>图片导入</span>
+            </button>
             <button className="btn btn-primary btn-sm" type="button" onClick={() => openForm()}>
               <IconPlus size={15} />
               <span>新增学生</span>
@@ -102,7 +150,7 @@ export function StudentsTab() {
         {students.length === 0 ? (
           <div className="empty-inline">
             <IconUsers size={20} />
-            <span>还没有学生。可手动新增，或在成绩导入时由新学号自动创建。</span>
+            <span>还没有学生。可手动新增、导入花名册或图片，或在成绩导入时自动创建。</span>
           </div>
         ) : (
           <div className="table-wrap">
@@ -113,6 +161,7 @@ export function StudentsTab() {
                   <th>姓名</th>
                   <th>性别（可选）</th>
                   <th>状态</th>
+                  <th>排座标记</th>
                   <th className="num">成绩记录</th>
                   <th className="num">已生成报告</th>
                   <th>操作</th>
@@ -134,6 +183,17 @@ export function StudentsTab() {
                           {st.status === 'active' ? '在读' : '停用'}
                         </span>
                       </td>
+                      <td>
+                        <button
+                          type="button"
+                          className={`talk-toggle inline ${st.isTalkative ? 'active' : ''}`}
+                          aria-pressed={st.isTalkative}
+                          onClick={() => void toggleTalkative(st)}
+                        >
+                          <IconTalk size={13} />
+                          <span>{st.isTalkative ? '爱讲话' : '普通'}</span>
+                        </button>
+                      </td>
                       <td className="num">{scoreCount}</td>
                       <td className="num">{reportCount}</td>
                       <td>
@@ -154,7 +214,7 @@ export function StudentsTab() {
                 })}
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="empty-cell">
+                    <td colSpan={8} className="empty-cell">
                       没有匹配“{keyword}”的学生
                     </td>
                   </tr>
@@ -173,6 +233,7 @@ function StudentForm({ student, close }: { student?: Student; close: () => void 
   const [studentNo, setStudentNo] = useState(student?.studentNo ?? '')
   const [name, setName] = useState(student?.name ?? '')
   const [gender, setGender] = useState<string>(student?.gender ?? '')
+  const [isTalkative, setIsTalkative] = useState(!!student?.isTalkative)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -192,7 +253,8 @@ function StudentForm({ student, close }: { student?: Student; close: () => void 
         await api.updateStudent(student.id, {
           studentNo: studentNo.trim(),
           name: name.trim(),
-          gender: (gender || null) as Gender | null
+          gender: (gender || null) as Gender | null,
+          isTalkative
         })
         toast('学生信息已更新', 'success')
       } else {
@@ -200,7 +262,8 @@ function StudentForm({ student, close }: { student?: Student; close: () => void 
         await api.createStudent(currentClassId, {
           studentNo: studentNo.trim(),
           name: name.trim(),
-          gender: (gender || null) as Gender | null
+          gender: (gender || null) as Gender | null,
+          isTalkative
         })
         toast('学生已添加', 'success')
       }
@@ -233,6 +296,10 @@ function StudentForm({ student, close }: { student?: Student; close: () => void 
             <option value="other">其他</option>
             <option value="unknown">未说明</option>
           </select>
+        </label>
+        <label className="checkbox-label talkative-check">
+          <input type="checkbox" checked={isTalkative} onChange={(e) => setIsTalkative(e.target.checked)} />
+          <span>爱讲话：排座时尽量与其他被标记学生分开</span>
         </label>
       </div>
       {error && <div className="inline-error">{error}</div>}

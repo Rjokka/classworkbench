@@ -11,7 +11,7 @@ import {
   IconAlert,
   IconCheck,
   IconExternal,
-  IconLock,
+  IconHelp,
   IconPlus,
   IconRefresh,
   IconSave,
@@ -20,6 +20,8 @@ import {
   IconTrash
 } from '../components/Icons'
 import { ThemeSwatches } from '../components/ThemePicker'
+import { LogoMark } from '../components/Logo'
+import { useSlidingHighlight } from '../animations/useSlidingHighlight'
 import { useApp, type SettingsTab } from '../state'
 
 const TABS: { key: SettingsTab; label: string }[] = [
@@ -32,10 +34,23 @@ const TABS: { key: SettingsTab; label: string }[] = [
 
 export function SettingsPage() {
   const { settingsTab, setSettingsTab } = useApp()
+  const tabHighlight = useSlidingHighlight<HTMLDivElement>(
+    { itemSelector: '.tab-btn', activeSelector: '.tab-btn.active' },
+    [settingsTab]
+  )
 
   return (
     <div className="page-settings">
-      <div className="tab-bar">
+      <div
+        className="tab-bar"
+        ref={tabHighlight.containerRef}
+        onPointerMove={tabHighlight.onPointerMove}
+        onPointerLeave={tabHighlight.onPointerLeave}
+        onPointerCancel={tabHighlight.onPointerCancel}
+        onFocus={tabHighlight.onFocus}
+        onBlur={tabHighlight.onBlur}
+      >
+        <span ref={tabHighlight.gliderRef} className="tab-glider" aria-hidden="true" />
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -69,7 +84,7 @@ function ModelsTab() {
 
   const saveGlm = async () => {
     if (!apiKey.trim() && !glm?.hasApiKey) {
-      toast('请先粘贴智谱 API Key', 'error')
+      toast('请先粘贴智谱 API 密钥', 'error')
       return
     }
     setBusy(true)
@@ -98,7 +113,7 @@ function ModelsTab() {
 
   const testGlm = async () => {
     if (!apiKey.trim() && !glm?.hasApiKey) {
-      setTestResult({ ok: false, message: '请先粘贴智谱 API Key' })
+      setTestResult({ ok: false, message: '请先粘贴智谱 API 密钥' })
       return
     }
     setBusy(true)
@@ -150,7 +165,7 @@ function ModelsTab() {
             </span>
             <div>
               <h3>智谱 GLM-4.7-Flash</h3>
-              <p>智谱开放平台 · 免费 Flash 模型</p>
+              <p>智谱开放平台 · 免费模型</p>
             </div>
           </div>
           {glm?.isDefault ? <span className="tag blue">默认</span> : <span className="tag gray">未启用</span>}
@@ -158,12 +173,12 @@ function ModelsTab() {
 
         <div className="form-grid form-grid-2 ai-fields">
           <label className="field field-wide">
-            <span>API Key</span>
+            <span>API 密钥</span>
             <input
               type="password"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              placeholder={glm?.hasApiKey ? '已保存，留空保持不变' : '粘贴智谱 API Key'}
+              placeholder={glm?.hasApiKey ? '已保存，留空保持不变' : '粘贴智谱 API 密钥'}
               autoComplete="off"
             />
           </label>
@@ -180,7 +195,7 @@ function ModelsTab() {
         </div>
 
         <div className="key-entry-line">
-          <span>还没有 Key？到智谱开放平台注册并创建 API Key。</span>
+          <span>还没有密钥？到智谱开放平台注册并创建。</span>
           <button
             className="link-btn"
             type="button"
@@ -198,7 +213,7 @@ function ModelsTab() {
         <div className="panel-head">
           <div>
             <h3>其他模型</h3>
-            <p>豆包保留为可选，也可添加本地 Ollama 或其他兼容服务</p>
+            <p>豆包保留为可选，也可添加本地模型或其他兼容服务</p>
           </div>
           <button
             className="btn btn-sm"
@@ -280,7 +295,7 @@ function ModelForm({ model, close }: { model?: ModelConfig; close: () => void })
     setTestResult(null)
     if (!model) {
       setBaseUrl(next === 'ollama' ? 'http://127.0.0.1:11434' : 'https://api.example.com/v1')
-      if (!name) setName(next === 'ollama' ? '本地 Ollama' : '自定义模型')
+      if (!name) setName(next === 'ollama' ? '本地模型' : '自定义模型')
     }
   }
 
@@ -333,10 +348,10 @@ function ModelForm({ model, close }: { model?: ModelConfig; close: () => void })
     <div className="model-form">
       <div className="segmented wide">
         <button type="button" className={type === 'openai' ? 'active' : ''} onClick={() => changeType('openai')}>
-          OpenAI 兼容
+          兼容接口
         </button>
         <button type="button" className={type === 'ollama' ? 'active' : ''} onClick={() => changeType('ollama')}>
-          本地 Ollama
+          本地模型
         </button>
       </div>
       <div className="form-grid form-grid-2">
@@ -358,12 +373,12 @@ function ModelForm({ model, close }: { model?: ModelConfig; close: () => void })
         </label>
         {type === 'openai' && (
           <label className="field field-wide">
-            <span>API Key</span>
+            <span>API 密钥</span>
             <input
               type="password"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              placeholder={model?.hasApiKey ? '已保存，留空保持不变' : 'API Key'}
+              placeholder={model?.hasApiKey ? '已保存，留空保持不变' : 'API 密钥'}
               autoComplete="off"
             />
           </label>
@@ -729,7 +744,7 @@ function ClearDataForm({ close, onConfirm }: { close: () => void; onConfirm: () 
 /* ----------------------------- 关于 ----------------------------- */
 
 function AboutTab() {
-  const { api, security, toast } = useApp()
+  const { api, security, toast, showIntro } = useApp()
   const [checking, setChecking] = useState(false)
   const [updateResult, setUpdateResult] = useState<Awaited<ReturnType<typeof api.checkUpdate>> | null>(null)
 
@@ -755,8 +770,8 @@ function AboutTab() {
     <div className="settings-about">
       <div className="panel about-card">
         <div className="about-head">
-          <span className="icon-tile blue lg">
-            <IconLock size={24} />
+          <span className="about-logo">
+            <LogoMark size={48} />
           </span>
           <div>
             <h3>ClassWorkbench · 教师工作台</h3>
@@ -764,10 +779,16 @@ function AboutTab() {
               v{security.appVersion} · {security.isWeb ? '在线版' : '桌面端'}
             </p>
           </div>
-          <button className="btn btn-sm" type="button" onClick={() => void checkUpdate()} disabled={checking}>
-            <IconRefresh size={14} />
-            <span>{checking ? '检查中…' : '检查更新'}</span>
-          </button>
+          <div className="about-actions">
+            <button className="btn btn-sm" type="button" onClick={() => showIntro(true)}>
+              <IconHelp size={14} />
+              <span>使用说明</span>
+            </button>
+            <button className="btn btn-sm" type="button" onClick={() => void checkUpdate()} disabled={checking}>
+              <IconRefresh size={14} />
+              <span>{checking ? '检查中…' : '检查更新'}</span>
+            </button>
+          </div>
         </div>
         {updateResult && (
           <div className="update-result">
